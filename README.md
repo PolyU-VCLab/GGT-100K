@@ -11,13 +11,12 @@
 
 
 [![Paper](https://img.shields.io/badge/Paper-arXiv-b31b1b.svg)]()
+[![GGT-100K-HuggingFace](https://img.shields.io/badge/GGT--100K-HuggingFace-FCC624.svg)](https://huggingface.co/datasets/VCLab-PolyU/GGT-100K/tree/main)
+[![GGT-100K-BaiduDisk](https://img.shields.io/badge/GGT--100K-BaiduDisk-0EA5E9.svg)](https://pan.baidu.com/s/1d-wly8RDoCOi59kBL5reSQ?pwd=f38z (password: f38z))
 
-[![GGT-100K-HuggingFace](https://img.shields.io/badge/GGT--100K-HuggingFace-FCC624.svg)]()
-[![GGT-100K-BaiduDisk](https://img.shields.io/badge/GGT--100K-BaiduDisk-0EA5E9.svg)]()
 
-
-[Xiangtao Kong](https://scholar.google.com/citations?user=lueNzSgAAAAJ&hl=zh-CN)<sup>1,2,&#42</sup> <br>
-[Jixin Zhao](https://scholar.google.com/citations?user=0Z89rfUAAAAJ)<sup>1,2,&#42</sup> |
+[Xiangtao Kong](https://scholar.google.com/citations?user=lueNzSgAAAAJ&hl=zh-CN)<sup>1,2, &#42</sup> <br>
+[Jixin Zhao](https://scholar.google.com/citations?user=0Z89rfUAAAAJ)<sup>1,2, &#42</sup> |
 [Lingchen Sun](https://scholar.google.com/citations?user=ZCDjTn8AAAAJ&hl=zh-CN)<sup>1,2;</sup> |
 [Rongyuan Wu](https://scholar.google.com/citations?user=A-U8zE8AAAAJ&hl=zh-CN)<sup>1,2;</sup> |
 [Lei Zhang](https://www4.comp.polyu.edu.hk/~cslzhang/)<sup>1,2,&dagger;</sup>
@@ -35,7 +34,7 @@
 <p align="center">
   <img src="assets/overview.png" alt="GGT-100K overview" width="100%">
 </p>
-<p align="center"><em>We construct GGT-100K through a carefully designed pipeline, aiming to improve the generalization performance of a wide range of image restoration models.</em></p>
+<p align="center"><em>Overview of GGT-100K.</em></p>
 
 <p align="center">
   <img src="assets/compare1.png" alt="GGT-100K comapre1" width="100%">
