@@ -73,16 +73,17 @@
 
 ### Download links
 
-- **Hugging Face**: `https://huggingface.co/datasets/VCLab-PolyU/GGT-100K/tree/main`
-- **Baidu Disk**: `https://pan.baidu.com/s/1d-wly8RDoCOi59kBL5reSQ?pwd=f38z` (password: `f38z`)
+- **[Hugging Face](https://huggingface.co/datasets/VCLab-PolyU/GGT-100K/tree/main)**
+- **[Baidu Disk](https://pan.baidu.com/s/1d-wly8RDoCOi59kBL5reSQ?pwd=f38z)** (password: `f38z`)
 
 
 ### Expected file structure
 
-The links contain **two parts**:
+The download links contain **three parts**:
 
 - **`GGT-100K`**: the main paired dataset.
 - **`existing-dataset`**: external/previous datasets used in our paper. We recommend downloading and using it **together** with GGT-100K for training.
+- **`pretrained-models`**: pretrained checkpoints for baseline models, including **10 models × 2 settings** (**20 checkpoints** in total): trained on **existing data only** vs. trained on **existing data + GGT-100K**.
 
 We provide **three JSONL files** that list paired paths using **relative file paths** (relative to the dataset root), for convenient baseline usage:
 
@@ -96,21 +97,20 @@ Each line is a pair:
 {"gt":"relative/path/to/GT.png","lq":"relative/path/to/LQ.png","prompt":""}
 ```
 
+**Note**: Among the baseline methods in this project, **only Qwen-Image-Edit (`qwen-image-edit`) uses the `prompt` field**. For other methods, `prompt` can be left empty.
+
 When using these lists, you should join the relative paths with your local dataset root directory.
 
 
-### License / Terms
+### License
 
-This dataset is released under the **Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)** license:
-
-License text: `https://creativecommons.org/licenses/by-nc-nd/4.0/`
+This dataset is released under the **Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)** license: [License text](https://creativecommons.org/licenses/by-nc-nd/4.0/)
 
 ---
 
 <a id="construction"></a>
 ## &#x1F3D7;&#xFE0F; Construction Process of GGT-100K
 
-GGT-100K is constructed by: **data collection → evaluation of existing MFMs → filtering → quality control**.
 
 <p align="center">
   <img src="assets/collect.png" alt="GGT-100K construction overview" width="100%">
@@ -131,7 +131,7 @@ We evaluate existing MFMs and report the quantitative results below.
 <a id="exps"></a>
 ## &#x1F5BC;&#xFE0F; Experimental Results
 
-We compare models trained **with** and **without** GGT-100K, and report quantitative and visual results.
+To demonstrate the effectiveness of GGT-100K, we train **10 restoration models** with and without GGT-100K, and report quantitative and visual results.
 
 ### Quantitative comparison
 
@@ -163,12 +163,13 @@ We also provide a **minimal baseline training launcher** for the following metho
 - **FoundIR** (`FoundIR`)
 - **MoCE-IR** (`MoCE-IR`)
 - **BasicSR family** (`X-Restormer`): XRestormer / NAFNet / PromptIR / MPRNet / SwinIR
-- **QwenIR** (`qwenir`)
+- **Qwen-Image-Edit** (`qwen-image-edit`)
 - **Flux-ControlNet** (`flux-controlnet`)
 
 All baseline commands are unified in `train.sh` and can be configured via JSONL paths:
 
 - `--train-jsonl`: training pairs JSONL (each line: `{"gt":"...","lq":"...","prompt":"..."}`; absolute paths recommended)
+  - **Note**: **only Qwen-Image-Edit (`qwen-image-edit`) uses `prompt`**. For other methods, `prompt` can be empty.
 
 Examples:
 
@@ -177,35 +178,29 @@ cd GGT-100K
 
 # (1) Train WITHOUT GGT-100K (existing data only)
 bash train.sh --method swinir \
-  --train-jsonl train_existing.jsonl \
-  --gpus 0
+  --train-jsonl train_existing.jsonl
 
 # (2) Train WITH GGT-100K (existing + GGT-100K)
 bash train.sh --method swinir \
-  --train-jsonl train_existing_GGT.jsonl \
-  --gpus 0
+  --train-jsonl train_existing_GGT.jsonl
 
 # FoundIR (supports --meta as JSONL)
 bash train.sh --method foundir \
-  --train-jsonl train_existing_GGT.jsonl \
-  --gpus 0
+  --train-jsonl train_existing_GGT.jsonl
 
 # MoCE-IR (paired training via --trainset paired_meta)
 bash train.sh --method moce-ir \
   --train-jsonl train_existing_GGT.jsonl \
-  --gpus 0 \
   --model MoCE_IR_S --epochs 120 --num_gpus 1
 
-# QwenIR (LoRA finetune; requires torchrun; output_dir controlled by --workdir)
-bash train.sh --method qwenir \
+# Qwen-Image-Edit (LoRA finetune; requires torchrun; output_dir controlled by --workdir)
+bash train.sh --method qwen-image-edit \
   --train-jsonl train_existing_GGT.jsonl \
-  --gpus 0 \
   --workdir ./outputs_qwenir
 
 # Flux-ControlNet (requires base FLUX model path)
 bash train.sh --method flux-controlnet \
   --train-jsonl train_existing_GGT.jsonl \
-  --gpus 0 \
   --flux-pretrained-model /abs/path/to/FLUX.1-dev \
   --workdir ./outputs_flux_controlnet
 ```
@@ -220,6 +215,7 @@ All baseline inference commands are unified in `test.sh`.
 Common arguments:
 
 - `--test-jsonl`: paired test JSONL (each line: `{"gt":"...","lq":"...","prompt":"..."}`; absolute paths recommended)
+  - **Note**: **only Qwen-Image-Edit (`qwen-image-edit`) uses `prompt`**. For other methods, `prompt` can be empty.
 - `--ckpt`: checkpoint path (format depends on method: `.pth` / `.pt` / `.ckpt`)
 - `--results-dir`: output directory (optional)
 
@@ -231,8 +227,7 @@ cd GGT-100K
 # BasicSR family (SwinIR)
 bash test.sh --method swinir \
   --test-jsonl test_GGT_500.jsonl \
-  --ckpt /abs/path/to/SwinIR.pth \
-  --gpus 0
+  --ckpt /abs/path/to/SwinIR.pth
 
 # FoundIR
 bash test.sh --method foundir \
@@ -248,8 +243,8 @@ bash test.sh --method moce-ir \
   --meta test_GGT_500.jsonl \
   --save_results
 
-# QwenIR (inference needs base model dir + LoRA weights)
-bash test.sh --method qwenir \
+# Qwen-Image-Edit (inference needs base model dir + LoRA weights)
+bash test.sh --method qwen-image-edit \
   --test-jsonl test_GGT_500.jsonl \
   --ckpt /abs/path/to/pytorch_lora_weights.safetensors \
   --base-model /abs/path/to/Qwen-Image-Edit-2511 \

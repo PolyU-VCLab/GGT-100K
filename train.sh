@@ -17,7 +17,7 @@ Supported methods:
   - promptir
   - mprnet
   - swinir
-  - qwenir
+  - qwen-image-edit
   - flux-controlnet
 
 Common args (method-specific args are passed through as-is):
@@ -27,9 +27,9 @@ Common args (method-specific args are passed through as-is):
   --workdir <path>         Work/output directory (may be ignored by some methods)
 
 Examples:
-  bash train.sh --method swinir --train-jsonl /path/to/train.jsonl --gpus 0
-  bash train.sh --method foundir --train-jsonl /path/to/train.jsonl --gpus 0
-  bash train.sh --method moce-ir --train-jsonl /path/to/train.jsonl --gpus 0 --model MoCE_IR_S --epochs 120
+  bash train.sh --method swinir --train-jsonl /path/to/train.jsonl
+  bash train.sh --method foundir --train-jsonl /path/to/train.jsonl
+  bash train.sh --method moce-ir --train-jsonl /path/to/train.jsonl --model MoCE_IR_S --epochs 120
 
 EOF
 }
@@ -70,6 +70,7 @@ case "${METHOD}" in
   xrestormer:promptir) METHOD="promptir" ;;
   xrestormer:mprnet) METHOD="mprnet" ;;
   xrestormer:swinir) METHOD="swinir" ;;
+  qwenir) METHOD="qwen-image-edit" ;;
 esac
 
 if [[ -n "${GPUS}" ]]; then
@@ -258,9 +259,9 @@ case "${METHOD}" in
     torchrun --standalone --nproc_per_node="${nproc}" train.py -opt "${TMP_CFG}" --launcher pytorch "${EXTRA_ARGS[@]}"
     ;;
 
-  qwenir)
+  qwen-image-edit)
     ensure_jsonl "${TRAIN_JSONL}"
-    REPO="${ROOT_DIR}/qwenir"
+    REPO="${ROOT_DIR}/qwen-image-edit"
     CFG="${REPO}/train_lora_qwen2511_restoration.yml"
     if [[ ! -f "${CFG}" ]]; then
       echo "[train.sh] Error: missing config template: ${CFG}" >&2

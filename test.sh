@@ -17,7 +17,7 @@ Supported methods:
   - promptir
   - mprnet
   - swinir
-  - qwenir
+  - qwen-image-edit
   - flux-controlnet
 
 Common args:
@@ -26,8 +26,8 @@ Common args:
   --gpus <ids>             CUDA_VISIBLE_DEVICES (e.g., 0 or 0,1)
   --results-dir <path>     Output directory (meaning varies by method)
 
-QwenIR extra args:
-  --base-model <path>      Base model directory for Qwen-Image-Edit-2511 (required for qwenir)
+Qwen-Image-Edit extra args:
+  --base-model <path>      Base model directory for Qwen-Image-Edit-2511 (required for qwen-image-edit)
 
 Flux-ControlNet extra args:
   --flux-pretrained-model <path>   Base FLUX.1-dev directory (required for flux-controlnet)
@@ -41,7 +41,7 @@ MoCE-IR extra args (examples):
   --benchmarks paired_jsonl
 
 Examples:
-  bash test.sh --method swinir --test-jsonl /path/to/test.jsonl --ckpt /path/to/net_g.pth --gpus 0
+  bash test.sh --method swinir --test-jsonl /path/to/test.jsonl --ckpt /path/to/net_g.pth
   bash test.sh --method foundir --test-jsonl /path/to/test.jsonl --ckpt /path/to/model-2000.pt --results-dir ./results_foundir
   bash test.sh --method moce-ir --ckpt /path/to/last.ckpt --model MoCE_IR_S --benchmarks paired_jsonl --meta /path/to/test.jsonl --save_results
 
@@ -91,6 +91,7 @@ case "${METHOD}" in
   xrestormer:promptir) METHOD="promptir" ;;
   xrestormer:mprnet) METHOD="mprnet" ;;
   xrestormer:swinir) METHOD="swinir" ;;
+  qwenir) METHOD="qwen-image-edit" ;;
 esac
 
 if [[ -n "${GPUS}" ]]; then
@@ -248,18 +249,18 @@ PY
     torchrun --standalone --nproc_per_node="${nproc}" test.py -opt "${TMP_CFG}" --launcher pytorch "${EXTRA_ARGS[@]}"
     ;;
 
-  qwenir)
+  qwen-image-edit)
     ensure_file "${TEST_JSONL}"
     ensure_file "${CKPT}"
     if [[ -z "${BASE_MODEL}" ]]; then
-      echo "[test.sh] Error: qwenir requires --base-model (Qwen-Image-Edit-2511 directory)." >&2
+      echo "[test.sh] Error: qwen-image-edit requires --base-model (Qwen-Image-Edit-2511 directory)." >&2
       exit 2
     fi
     if [[ ! -d "${BASE_MODEL}" ]]; then
       echo "[test.sh] Error: --base-model must be a directory: ${BASE_MODEL}" >&2
       exit 2
     fi
-    REPO="${ROOT_DIR}/qwenir"
+    REPO="${ROOT_DIR}/qwen-image-edit"
     cd "${REPO}"
     out="${RESULTS_DIR:-${REPO}/test_results}"
     mkdir -p "${out}"
