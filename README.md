@@ -33,12 +33,12 @@
 <!-- ![teaser](assets/teaser.png) -->
 
 <p align="center">
-  <img src="assets/overview.jpg" alt="GGT-100K overview" width="100%">
+  <img src="assets/overview.png" alt="GGT-100K overview" width="100%">
 </p>
 <p align="center"><em>We construct GGT-100K through a carefully designed pipeline, aiming to improve the generalization performance of a wide range of image restoration models.</em></p>
 
 <p align="center">
-  <img src="assets/overview.jpg" alt="GGT-100K overview" width="100%">
+  <img src="assets/compare1.png" alt="GGT-100K comapre1" width="100%">
 </p>
 <p align="center"><em> GGT-100K significantly improves the generalization capability of the models to real-world degradations. </em></p>
 
