@@ -17,12 +17,20 @@ Supported methods:
   - promptir
   - mprnet
   - swinir
+  - qwenir
+  - flux-controlnet
 
 Common args:
   --test-jsonl <path>      Test pairs JSONL (each line: {"gt":"...","lq":"..."}, absolute paths recommended)
   --ckpt <path>            Checkpoint path (FoundIR: .pt, MoCE-IR: .ckpt, BasicSR family: .pth)
   --gpus <ids>             CUDA_VISIBLE_DEVICES (e.g., 0 or 0,1)
   --results-dir <path>     Output directory (meaning varies by method)
+
+QwenIR extra args:
+  --base-model <path>      Base model directory for Qwen-Image-Edit-2511 (required for qwenir)
+
+Flux-ControlNet extra args:
+  --flux-pretrained-model <path>   Base FLUX.1-dev directory (required for flux-controlnet)
 
 DA-CLIP UIR extra args (directory-pair input):
   --lq-dir <path>          LQ directory
@@ -45,6 +53,8 @@ TEST_JSONL=""
 CKPT=""
 GPUS=""
 RESULTS_DIR=""
+BASE_MODEL=""
+FLUX_PRETRAINED_MODEL=""
 
 # daclip-only
 LQ_DIR=""
@@ -59,6 +69,8 @@ while [[ $# -gt 0 ]]; do
     --ckpt) CKPT="${2:-}"; shift 2 ;;
     --gpus) GPUS="${2:-}"; shift 2 ;;
     --results-dir) RESULTS_DIR="${2:-}"; shift 2 ;;
+    --base-model) BASE_MODEL="${2:-}"; shift 2 ;;
+    --flux-pretrained-model|--pretrained-model) FLUX_PRETRAINED_MODEL="${2:-}"; shift 2 ;;
     --lq-dir) LQ_DIR="${2:-}"; shift 2 ;;
     --gt-dir) GT_DIR="${2:-}"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
@@ -126,6 +138,26 @@ PY
   echo "${out_yml}"
 }
 
+infer_nproc() {
+  if [[ -n "${CUDA_VISIBLE_DEVICES:-}" ]]; then
+    python - <<'PY'
+import os
+s = os.environ.get("CUDA_VISIBLE_DEVICES","").strip()
+parts = [p for p in s.split(",") if p.strip()!=""] if s else []
+print(max(1, len(parts)))
+PY
+    return
+  fi
+  python - <<'PY'
+try:
+    import torch
+    n = int(torch.cuda.device_count())
+    print(max(1, n))
+except Exception:
+    print(1)
+PY
+}
+
 case "${METHOD}" in
   xrestormer|nafnet|promptir|mprnet|swinir)
     ensure_file "${TEST_JSONL}"
@@ -144,7 +176,8 @@ case "${METHOD}" in
     TMP_CFG="$(make_tmp_yml_for_xrestormer_test "${CFG}" "${TEST_JSONL}" "${CKPT}")"
     cd "${REPO}"
     # BasicSR family unified entry: xrestormer/test.py
-    python xrestormer/test.py -opt "${TMP_CFG}" "${EXTRA_ARGS[@]}"
+    nproc="$(infer_nproc)"
+    torchrun --standalone --nproc_per_node="${nproc}" xrestormer/test.py -opt "${TMP_CFG}" --launcher pytorch "${EXTRA_ARGS[@]}"
     ;;
 
   foundir)
@@ -156,7 +189,8 @@ case "${METHOD}" in
     if [[ -n "${RESULTS_DIR}" ]]; then
       args+=(--results-dir "${RESULTS_DIR}")
     fi
-    python test.py "${args[@]}" "${EXTRA_ARGS[@]}"
+    nproc="$(infer_nproc)"
+    accelerate launch --num_processes "${nproc}" test.py "${args[@]}" "${EXTRA_ARGS[@]}"
     ;;
 
   moce-ir)
@@ -210,7 +244,41 @@ if ckpt:
 Path(dst).write_text(txt, encoding="utf-8")
 PY
     cd "${REPO}"
-    python test.py -opt "${TMP_CFG}" "${EXTRA_ARGS[@]}"
+    nproc="$(infer_nproc)"
+    torchrun --standalone --nproc_per_node="${nproc}" test.py -opt "${TMP_CFG}" --launcher pytorch "${EXTRA_ARGS[@]}"
+    ;;
+
+  qwenir)
+    ensure_file "${TEST_JSONL}"
+    ensure_file "${CKPT}"
+    if [[ -z "${BASE_MODEL}" ]]; then
+      echo "[test.sh] Error: qwenir requires --base-model (Qwen-Image-Edit-2511 directory)." >&2
+      exit 2
+    fi
+    if [[ ! -d "${BASE_MODEL}" ]]; then
+      echo "[test.sh] Error: --base-model must be a directory: ${BASE_MODEL}" >&2
+      exit 2
+    fi
+    REPO="${ROOT_DIR}/qwenir"
+    cd "${REPO}"
+    out="${RESULTS_DIR:-${REPO}/test_results}"
+    mkdir -p "${out}"
+    python inference.py --input_dir "${TEST_JSONL}" --output_dir "${out}" --pretrained_model "${BASE_MODEL}" --lora_model "${CKPT}" "${EXTRA_ARGS[@]}"
+    ;;
+
+  flux-controlnet)
+    ensure_file "${TEST_JSONL}"
+    ensure_file "${CKPT}"
+    if [[ -z "${FLUX_PRETRAINED_MODEL}" ]]; then
+      echo "[test.sh] Error: flux-controlnet requires --flux-pretrained-model (path to FLUX.1-dev base model)." >&2
+      exit 2
+    fi
+    REPO="${ROOT_DIR}/flux-controlnet"
+    cd "${REPO}"
+    out="${RESULTS_DIR:-${REPO}/test_results}"
+    mkdir -p "${out}"
+    nproc="$(infer_nproc)"
+    accelerate launch --num_processes "${nproc}" test_controlnet_flux_ir.py --manifest "${TEST_JSONL}" --checkpoint "${CKPT}" --pretrained_model_name_or_path "${FLUX_PRETRAINED_MODEL}" --output_dir "${out}" "${EXTRA_ARGS[@]}"
     ;;
 
   *)

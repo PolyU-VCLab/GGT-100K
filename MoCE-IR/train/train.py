@@ -127,17 +127,22 @@ def main(opt):
         
     trainloader = DataLoader(trainset, batch_size=opt.batch_size, pin_memory=True, shuffle=True, drop_last=True, num_workers=opt.num_workers)
     
-    # Create trainer
-    trainer = pl.Trainer(max_epochs=opt.epochs,
-                         accelerator="gpu",
-                         #devices=opt.num_gpus,
-                         devices=8,
-                         num_nodes=2,
-                         strategy="ddp_find_unused_parameters_true",
-                         logger=logger,
-                         callbacks=[checkpoint_callback],
-                         accumulate_grad_batches=opt.accum_grad,
-                         deterministic=True)
+    # Create trainer (open-source friendly defaults)
+    #
+    # - Use opt.num_gpus (default: 1) instead of hard-coded cluster settings.
+    # - Users can still override --num_gpus via CLI; train.sh will set it from visible GPUs by default.
+    num_devices = int(getattr(opt, "num_gpus", 1) or 1)
+    trainer = pl.Trainer(
+        max_epochs=opt.epochs,
+        accelerator="gpu",
+        devices=num_devices,
+        num_nodes=1,
+        strategy="ddp_find_unused_parameters_true" if num_devices > 1 else "auto",
+        logger=logger,
+        callbacks=[checkpoint_callback],
+        accumulate_grad_batches=opt.accum_grad,
+        deterministic=True,
+    )
     
     # Optionally resume from a checkpoint
     if opt.resume_from:

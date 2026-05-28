@@ -17,6 +17,8 @@ Supported methods:
   - promptir
   - mprnet
   - swinir
+  - qwenir
+  - flux-controlnet
 
 Common args (method-specific args are passed through as-is):
   --train-jsonl <path>     Training pairs JSONL (each line: {"gt":"...","lq":"..."}, absolute paths recommended)
@@ -37,6 +39,7 @@ TRAIN_JSONL=""
 VAL_JSONL=""
 GPUS=""
 WORKDIR=""
+FLUX_PRETRAINED_MODEL=""
 
 # extra passthrough args (method-specific)
 EXTRA_ARGS=()
@@ -48,6 +51,7 @@ while [[ $# -gt 0 ]]; do
     --val-jsonl) VAL_JSONL="${2:-}"; shift 2 ;;
     --gpus) GPUS="${2:-}"; shift 2 ;;
     --workdir) WORKDIR="${2:-}"; shift 2 ;;
+    --flux-pretrained-model|--pretrained-model) FLUX_PRETRAINED_MODEL="${2:-}"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) EXTRA_ARGS+=("$1"); shift ;;
   esac
@@ -135,6 +139,62 @@ PY
   echo "${out_yml}"
 }
 
+make_tmp_qwen_yml() {
+  local src_yml="$1"
+  local train_jsonl="$2"
+  local out_dir="$3"
+  local out_yml
+  out_yml="$(mktemp /tmp/ggt_qwen_train_XXXXXX.yml)"
+  tmp_cleanup+=("${out_yml}")
+  python - "${src_yml}" "${out_yml}" "${train_jsonl}" "${out_dir}" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+src, dst, train_jsonl, out_dir = sys.argv[1:5]
+txt = Path(src).read_text(encoding="utf-8", errors="ignore")
+train_abs = str(Path(train_jsonl).expanduser().resolve())
+out_abs = str(Path(out_dir).expanduser().resolve())
+
+txt = re.sub(r'^(\\s*data_jsonl:)\\s*.*$', r'\\1 ' + train_abs, txt, flags=re.MULTILINE)
+txt = re.sub(r'^(\\s*output_dir:)\\s*.*$', r'\\1 ' + out_abs, txt, flags=re.MULTILINE)
+
+Path(dst).write_text(txt, encoding="utf-8")
+PY
+  echo "${out_yml}"
+}
+
+infer_nproc() {
+  # Prefer CUDA_VISIBLE_DEVICES (train.sh --gpus), fallback to torch.cuda.device_count().
+  if [[ -n "${CUDA_VISIBLE_DEVICES:-}" ]]; then
+    python - <<'PY'
+import os
+s = os.environ.get("CUDA_VISIBLE_DEVICES","").strip()
+parts = [p for p in s.split(",") if p.strip()!=""] if s else []
+print(max(1, len(parts)))
+PY
+    return
+  fi
+  python - <<'PY'
+try:
+    import torch
+    n = int(torch.cuda.device_count())
+    print(max(1, n))
+except Exception:
+    print(1)
+PY
+}
+
+has_arg() {
+  local key="$1"; shift || true
+  for a in "$@"; do
+    if [[ "$a" == "$key" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 case "${METHOD}" in
   xrestormer|nafnet|promptir|mprnet|swinir)
     ensure_jsonl "${TRAIN_JSONL}"
@@ -156,15 +216,17 @@ case "${METHOD}" in
     CFG="${REPO}/${CFG_REL}"
     TMP_CFG="$(make_tmp_yml "${CFG}" "${TRAIN_JSONL}" "${VAL_JSONL}")"
     cd "${REPO}"
-    python xrestormer/train.py -opt "${TMP_CFG}" --launcher none "${EXTRA_ARGS[@]}"
+    nproc="$(infer_nproc)"
+    torchrun --standalone --nproc_per_node="${nproc}" xrestormer/train.py -opt "${TMP_CFG}" --launcher pytorch "${EXTRA_ARGS[@]}"
     ;;
 
   foundir)
     ensure_jsonl "${TRAIN_JSONL}"
     REPO="${ROOT_DIR}/FoundIR"
     cd "${REPO}"
-    # FoundIR/train/train.py supports --meta as JSONL
-    python train/train.py --meta "${TRAIN_JSONL}" "${EXTRA_ARGS[@]}"
+    # FoundIR uses accelerate.Accelerator internally (multi-GPU via accelerate launch).
+    nproc="$(infer_nproc)"
+    accelerate launch --num_processes "${nproc}" train/train.py --meta "${TRAIN_JSONL}" "${EXTRA_ARGS[@]}"
     ;;
 
   moce-ir)
@@ -173,7 +235,12 @@ case "${METHOD}" in
     cd "${REPO}"
     # Recommended paired training: --trainset paired_meta --meta <train.jsonl>
     # Add extra args as needed, e.g. --model MoCE_IR_S --epochs 120 --num_gpus 1
-    python train/train.py --trainset paired_meta --meta "${TRAIN_JSONL}" "${EXTRA_ARGS[@]}"
+    nproc="$(infer_nproc)"
+    args=(--trainset paired_meta --meta "${TRAIN_JSONL}")
+    if ! has_arg --num_gpus "${EXTRA_ARGS[@]}"; then
+      args+=(--num_gpus "${nproc}")
+    fi
+    python train/train.py "${args[@]}" "${EXTRA_ARGS[@]}"
     ;;
 
   daclip-uir)
@@ -187,7 +254,45 @@ case "${METHOD}" in
     CFG="${REPO}/options/train.yml"
     TMP_CFG="$(make_tmp_yml "${CFG}" "${TRAIN_JSONL}" "${VAL_JSONL}")"
     cd "${REPO}"
-    python train.py -opt "${TMP_CFG}" "${EXTRA_ARGS[@]}"
+    nproc="$(infer_nproc)"
+    torchrun --standalone --nproc_per_node="${nproc}" train.py -opt "${TMP_CFG}" --launcher pytorch "${EXTRA_ARGS[@]}"
+    ;;
+
+  qwenir)
+    ensure_jsonl "${TRAIN_JSONL}"
+    REPO="${ROOT_DIR}/qwenir"
+    CFG="${REPO}/train_lora_qwen2511_restoration.yml"
+    if [[ ! -f "${CFG}" ]]; then
+      echo "[train.sh] Error: missing config template: ${CFG}" >&2
+      exit 2
+    fi
+    out_dir="${WORKDIR:-${REPO}/outputs}"
+    mkdir -p "${out_dir}"
+    TMP_CFG="$(make_tmp_qwen_yml "${CFG}" "${TRAIN_JSONL}" "${out_dir}")"
+    nproc="$(infer_nproc)"
+    cd "${REPO}"
+    torchrun --standalone --nproc_per_node="${nproc}" train_lora_qwen2511_restoration_multigpu.py --config "${TMP_CFG}" "${EXTRA_ARGS[@]}"
+    ;;
+
+  flux-controlnet)
+    ensure_jsonl "${TRAIN_JSONL}"
+    if [[ -z "${FLUX_PRETRAINED_MODEL}" ]]; then
+      echo "[train.sh] Error: flux-controlnet requires --flux-pretrained-model (path to FLUX.1-dev base model)." >&2
+      exit 2
+    fi
+    if [[ -n "${VAL_JSONL}" ]]; then
+      ensure_jsonl "${VAL_JSONL}"
+    fi
+    REPO="${ROOT_DIR}/flux-controlnet"
+    cd "${REPO}"
+    args=(--pretrained_model_name_or_path "${FLUX_PRETRAINED_MODEL}" --train_data "${TRAIN_JSONL}" --output_dir "${WORKDIR:-${REPO}/outputs}" --no_save_validation_images)
+    if [[ -n "${VAL_JSONL}" ]]; then
+      args+=(--validation_jsonl "${VAL_JSONL}")
+    else
+      args+=(--validation_jsonl "")
+    fi
+    nproc="$(infer_nproc)"
+    accelerate launch --num_processes "${nproc}" train_controlnet_flux_ir.py "${args[@]}" "${EXTRA_ARGS[@]}"
     ;;
 
   *)
