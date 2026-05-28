@@ -1,0 +1,66 @@
+# X-Restormer JSONL 复原任务 — 测试配置（对齐 train/006_xrestormer_jsonl_restore.yml）
+# 数据：JsonlPairedImageDataset，每行 {"gt":"绝对路径","lq":"绝对路径"}；dataroot_* 仅占位，实际路径以 jsonl 为准。
+# 使用前请将 jsonl_file、pretrain_network_g 改为实际路径。
+
+name: 006_xrestormer_jsonl_restore
+model_type: RestormerModel
+scale: 1
+num_gpu: 1
+manual_seed: 123
+padding_size: 64
+
+datasets:
+  test_1:
+    name: JsonlTest
+    type: JsonlPairedImageDataset
+    # TODO: 填写测试集 JSONL（格式与训练/验证相同）
+    jsonl_file: /path/to/test_pairs.jsonl
+    dataroot_gt: .
+    dataroot_lq: .
+    filename_tmpl: '{}'
+    io_backend:
+      type: disk
+
+network_g:
+  type: XRestormer
+  inp_channels: 3
+  out_channels: 3
+  dim: 48
+  num_blocks: [2, 4, 4, 4]
+  num_refinement_blocks: 4
+  channel_heads: [1, 2, 4, 8]
+  spatial_heads: [1, 2, 4, 8]
+  overlap_ratio: [0.5, 0.5, 0.5, 0.5]
+  window_size: 8
+  spatial_dim_head: 16
+  ffn_expansion_factor: 2.66
+  bias: False
+  LayerNorm_type: WithBias
+  dual_pixel_task: False
+  scale: 1
+
+path:
+  # TODO: 填写训练得到的 .pth 或实验目录下权重
+  pretrain_network_g: ~
+  strict_load_g: false
+  resume_state: ~
+
+val:
+  save_img: true
+  suffix: ~
+  pbar: true
+  metrics:
+    psnr:
+      type: calculate_psnr
+      crop_border: 0
+      test_y_channel: false
+      better: higher
+    # ssim:
+    #   type: calculate_ssim
+    #   crop_border: 0
+    #   test_y_channel: false
+    #   better: higher
+
+dist_params:
+  backend: nccl
+  port: 29500

@@ -1,0 +1,10 @@
+basicsr
+numpy
+opencv-python
+requests
+torch
+torchvision
+# MPRNet_arch 等会 import（未安装则训练在 import 阶段失败）
+thop
+torchstat
+torchsummary

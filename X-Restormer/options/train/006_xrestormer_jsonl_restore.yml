@@ -1,0 +1,124 @@
+# X-Restormer 训练：从 JSONL 读取 GT/LQ；每行 gt/lq 须为绝对路径（见 sample_gt_lq_pairs_jsonl.format_paths_for_jsonl）
+# 使用前请修改 jsonl_file、val 的 jsonl
+
+# general settings
+name: XRestormer_baseline_syn+real_testppu
+model_type: RestormerModel
+scale: 1
+# 分布式训练时，实际卡数 = torchrun / torch.distributed.launch 的 nproc_per_node（world_size），
+# 与下面数字无关亦可跑通；为避免误解，建议写成与启动进程数一致（例如 8 卡就写 8）。
+num_gpu: 8
+manual_seed: 123
+padding_size: 64
+
+# dataset and data loader settings
+datasets:
+  train:
+    name: JsonlTrain
+    type: JsonlPairedImageDataset
+    # 训练配对列表（每行 {"gt":"...", "lq":"..."}）
+    jsonl_file: /path/to/train_pairs.jsonl
+    # 占位：部分工具链会读这两个字段，本 Dataset 实际不用
+    dataroot_gt: .
+    dataroot_lq: .
+    filename_tmpl: '{}'
+    io_backend:
+      type: disk
+
+    use_hflip: true
+    use_rot: true
+
+    use_shuffle: true
+    num_worker_per_gpu: 4
+    batch_size_per_gpu: 4
+    dataset_enlarge_ratio: 1
+    prefetch_mode: ~
+    pin_memory: false
+
+    gt_size: 256
+
+  val_1:
+    name: JsonlVal
+    type: JsonlPairedImageDataset
+    # 由 scripts/split_val_from_train_jsonl.py 从训练集每类抽 10 条生成
+    jsonl_file: /path/to/val_pairs.jsonl
+    dataroot_gt: .
+    dataroot_lq: .
+    io_backend:
+      type: disk
+
+# network structures（scale 与上面 scale 一致）
+network_g:
+  type: XRestormer
+  inp_channels: 3
+  out_channels: 3
+  dim: 48
+  num_blocks: [2, 4, 4, 4]
+  num_refinement_blocks: 4
+  channel_heads: [1, 2, 4, 8]
+  spatial_heads: [1, 2, 4, 8]
+  overlap_ratio: [0.5, 0.5, 0.5, 0.5]
+  window_size: 8
+  spatial_dim_head: 16
+  ffn_expansion_factor: 2.66
+  bias: False
+  LayerNorm_type: WithBias
+  dual_pixel_task: False
+  scale: 1
+
+path:
+  pretrain_network_g: ~
+  strict_load_g: false
+  resume_state: ~
+
+train:
+  optim_g:
+    type: AdamW
+    lr: !!float 3e-4
+    betas: [0.9, 0.99]
+
+  scheduler:
+    type: CosineAnnealingRestartCyclicLR
+    periods: [92000, 208000]
+    restart_weights: [1, 1]
+    eta_mins: [0.0003, 0.000001]
+
+  mixing_augs:
+    mixup: false
+    mixup_beta: 1.2
+    use_identity: true
+
+  total_iter: 300000
+  warmup_iter: -1
+
+  pixel_opt:
+    type: L1Loss
+    loss_weight: 1.0
+    reduction: mean
+
+val:
+  val_freq: !!float 5000
+  save_img: true
+  pbar: false
+
+  metrics:
+    psnr:
+      type: calculate_psnr
+      crop_border: 0
+      test_y_channel: false
+      better: higher
+    # ssim:
+    #   type: calculate_ssim
+    #   crop_border: 0
+    #   test_y_channel: false
+    #   better: higher
+
+logger:
+  print_freq: 100
+  save_checkpoint_freq: !!float 5e3
+  use_tb_logger: true
+  # 不写 wandb 段；且 train.py 会设 WANDB_DISABLED，避免无头服务器上 wandb 线程/同步 TB 目录报错
+
+dist_params:
+  backend: nccl
+  port: 29500

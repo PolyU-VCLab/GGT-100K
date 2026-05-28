@@ -1,0 +1,114 @@
+# =============================================================================
+# 由 environment.yaml 转为「仅 pip」环境：Python 3.12 + CUDA 12.1 与 yaml 一致。
+#
+# 安装顺序（必须分两步：PyTorch 官方 wheel 源与常规 PyPI 不同）：
+#
+#   1) PyTorch / torchvision（与 yaml 中 pytorch=2.4.1、torchvision=0.19.1、cu12.1 对应）
+#      pip install torch==2.4.1 torchvision==0.19.1 --index-url https://download.pytorch.org/whl/cu121
+#
+#      若需 CPU 版或驱动不匹配，请自行改版本，见 https://pytorch.org/get-started/locally/
+#
+#   2) 其余依赖
+#      pip install -U pip
+#      pip install -r requirements-pip-from-env.txt
+#
+# 若 pip 长时间 “looking at multiple versions / backtracking”：本文件已去掉 tb-nightly（与 tensorboard 重复，
+# 易触发回溯）。仍慢时可分步安装：先装 torch，再 pip install tensorboard==2.17.1 thop==0.1.1-2209072238，
+# 最后 pip install -r requirements-pip-from-env.txt。
+#
+# 系统级依赖（pip 无法安装）：需本机已有匹配 CUDA 的 NVIDIA 驱动；无显示器请保持 opencv-python-headless。
+#
+# 与环境中其它包对齐（避免 pip check 冲突）：
+#   - nuscenes-devkit 1.1.11 要求 matplotlib<3.6.0 → 固定 3.5.3（若 Python 3.12 无预编译 wheel，请用 py3.10/3.11 或自行权衡是否保留 nuscenes）
+#   - datasets 3.1.0 要求 requests>=2.32.2、tqdm>=4.66.3
+#   - elastic-transport 要求 urllib3<2,>=1.26.2（与 requests 2.32.x 仍兼容）
+#
+# jmespath 互斥（无法在同一环境同时满足，pip 也无法解）：
+#   - aliyun-python-sdk-core / oss2 链：jmespath>=0.9.3,<1.0.0  → 本文件用 jmespath==0.9.5
+#   - multi-storage-client 0.25.x：jmespath~=1.0.1
+#   若需阿里云 OSS：请 pip uninstall multi-storage-client，或另建 venv 装 multi-storage-client；
+#   若必须 multi-storage-client：需等阿里云 SDK 放宽 jmespath 上限，或勿在同一 env 装 oss2/aliyun-python-sdk-core。
+# =============================================================================
+
+# --- 以下由 conda 依赖改为 pip 固定版本（原 yaml 中非 pip 段的 Python 包）---
+numpy==1.26
+pillow==10.4.0
+PyYAML==6.0.1
+networkx==3.2.1
+sympy==1.13.2
+Jinja2==3.1.4
+MarkupSafe==2.1.3
+typing_extensions==4.11.0
+
+# # --- 以下与 environment.yaml 中 pip: 段一致 ---
+absl-py==2.1.0
+accelerate==0.34.2
+addict==2.4.0
+augmentor==0.2.12
+cffi==1.17.1
+coloredlogs==15.0.1
+contourpy>=1.0.1,<1.2
+crcmod==1.7
+cryptography==44.0.0
+cycler==0.12.1
+docstring-parser==0.16
+einops==0.8.0
+ema-pytorch==0.6.2
+filelock==3.14.0
+flatbuffers==25.1.24
+fonttools==4.53.1
+fsspec==2024.9.0
+future==1.0.0
+fvcore==0.1.5.post20221221
+grpcio==1.66.1
+humanfriendly==10.0
+imageio==2.35.1
+iopath==0.1.9
+jmespath==0.9.5
+kiwisolver==1.4.7
+lazy-loader==0.4
+lmdb==1.6.2
+lpips==0.1.4
+markdown==3.7
+markdown-it-py==3.0.0
+matplotlib==3.5.3
+mdurl==0.1.2
+mypy-extensions==1.0.0
+ninja==1.11.1.3
+opencv-python-headless==4.10.0.84
+oss2==2.17.0
+packaging==24.1
+portalocker==3.1.1
+protobuf==3.19.6
+psutil==6.0.0
+pycparser==2.22
+pycryptodome==3.21.0
+pygments==2.18.0
+pyparsing==3.1.4
+python-dateutil==2.9.0.post0
+pytz==2023.4
+regex==2024.11.6
+requests==2.32.3
+rich==13.4.2
+safetensors==0.4.5
+scikit-image==0.24.0
+scipy==1.14.1
+setuptools==75.6.0
+six==1.16.0
+tabulate==0.9.0
+# tb-nightly 与 tensorboard 重复，易触发 pip 回溯；训练用 SummaryWriter 只需 tensorboard
+tensorboard==2.17.1
+tensorboard-data-server==0.7.2
+termcolor==2.5.0
+thop==0.1.1-2209072238
+tifffile==2024.8.30
+tokenizers==0.21.0
+tqdm==4.67.1
+transformers==4.47.1
+typed-argument-parser==1.10.1
+typing-inspect==0.9.0
+urllib3==1.26.20
+werkzeug==3.0.4
+yacs==0.1.8
+yapf==0.43.0
+wheel==0.43.0
