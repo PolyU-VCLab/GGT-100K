@@ -10,9 +10,9 @@
 <p align="center"><i>A real paired dataset to expand the generalization boundaries of real-world image restoration models.</i></p>
 
 
-[![Paper](https://img.shields.io/badge/Paper-arXiv-b31b1b.svg)]()
+[![Paper](https://img.shields.io/badge/Paper-arXiv-b31b1b.svg)](https://arxiv.org)
 [![GGT-100K-HuggingFace](https://img.shields.io/badge/GGT--100K-HuggingFace-FCC624.svg)](https://huggingface.co/datasets/VCLab-PolyU/GGT-100K/tree/main)
-[![GGT-100K-BaiduDisk](https://img.shields.io/badge/GGT--100K-BaiduDisk-0EA5E9.svg)](https://pan.baidu.com/s/1d-wly8RDoCOi59kBL5reSQ?pwd=f38z (password: f38z))
+[![GGT-100K-BaiduDisk](https://img.shields.io/badge/GGT--100K-BaiduDisk-0EA5E9.svg)](https://pan.baidu.com/s/1d-wly8RDoCOi59kBL5reSQ?pwd=f38z)
 
 
 [Xiangtao Kong](https://scholar.google.com/citations?user=lueNzSgAAAAJ&hl=zh-CN)<sup>1,2,&#42;</sup> |
@@ -37,7 +37,7 @@
 <p align="center"><em>Overview of GGT-100K.</em></p>
 
 <p align="center">
-  <img src="assets/compare1.png" alt="GGT-100K comapre1" width="100%">
+  <img src="assets/compare1.png" alt="GGT-100K compare1" width="100%">
 </p>
 <p align="center"><em> GGT-100K significantly improves the generalization capability of the models to real-world degradations. </em></p>
 
@@ -46,17 +46,17 @@
 
 - [&#x1F4F0; News](#news)
 - [&#x1F9F0; Download GGT-100K Dataset](#dataset)
-- [&#x1F9F0; Construction Process of GGT-100K](#construction)
-- [&#x1F3CB;&#xFE0F; Baseline Training](#training)
-- [&#x1F50D; Inference](#inference)
+- [&#x1F3D7;&#xFE0F; Construction Process of GGT-100K (including Restoration Evaluation of SOTA MFMs)](#construction)
 - [&#x1F5BC;&#xFE0F; Experimental Results](#exps)
+- [&#x1F3CB;&#xFE0F; Baseline Models Training](#training)
+- [&#x1F50D; Baseline Models Inference](#inference)
 - [&#x1F4EE; Contact](#contact)
 - [&#x1F4DA; Citation](#citation)
 
 <a id="news"></a>
 ## &#x1F4F0; News
 
-**TODO**: Add release notes.
+- **2026-05-28**: Released the paper, the GGT-100K dataset, baseline training code, and checkpoints.
 
 ---
 
@@ -84,9 +84,7 @@ The links contain **two parts**:
 - **`GGT-100K`**: the main paired dataset.
 - **`existing-dataset`**: external/previous datasets used in our paper. We recommend downloading and using it **together** with GGT-100K for training.
 
-We also provide **two JSONL files** that list paired paths using **relative file paths** (relative to the dataset root), for convenient baseline usage:
-
-We provide **three JSONL files** for training and testing:
+We provide **three JSONL files** that list paired paths using **relative file paths** (relative to the dataset root), for convenient baseline usage:
 
 - **Train (existing data, without GGT-100K)**: `train_existing.jsonl`
 - **Train (existing data + GGT-100K)**: `train_existing_GGT.jsonl`
@@ -110,13 +108,14 @@ License text: `https://creativecommons.org/licenses/by-nc-nd/4.0/`
 ---
 
 <a id="construction"></a>
-## &#x1F9F0; Construction Process of GGT-100K
+## &#x1F3D7;&#xFE0F; Construction Process of GGT-100K
 
 GGT-100K is constructed by: **data collection → evaluation of existing MFMs → filtering → quality control**.
 
 <p align="center">
   <img src="assets/collect.png" alt="GGT-100K construction overview" width="100%">
 </p>
+<p align="center"><em>GGT-100K is constructed by: these four steps.</em></p>
 
 ### Restoration evaluation of MFMs
 
@@ -128,19 +127,11 @@ We evaluate existing MFMs and report the quantitative results below.
 
 ---
 
-<a id="MFMs"></a>
-## &#x1F4CA; Restoration Evaluation of MFMs (GPT-Image-2, NanoBanana-2, etc.)
-
-We report restoration evaluation results of existing **multimodal foundation models (MFMs)** on real world low quality images.
-
-**TODO**: Add the evaluation table/figures and the exact experimental setup (prompting, resolution, metrics, and test split).
-
----
 
 <a id="exps"></a>
 ## &#x1F5BC;&#xFE0F; Experimental Results
 
-We compare each baseline **with** and **without** training on GGT-100K.
+We compare models trained **with** and **without** GGT-100K, and report quantitative and visual results.
 
 ### Quantitative comparison
 
@@ -177,7 +168,7 @@ We also provide a **minimal baseline training launcher** for the following metho
 
 All baseline commands are unified in `train.sh` and can be configured via JSONL paths:
 
-- `--train-jsonl`: training pairs JSONL (each line: `{"gt":"...","lq":"..."，"prompt":"..."}`; absolute paths recommended)
+- `--train-jsonl`: training pairs JSONL (each line: `{"gt":"...","lq":"...","prompt":"..."}`; absolute paths recommended)
 
 Examples:
 
@@ -186,7 +177,7 @@ cd GGT-100K
 
 # (1) Train WITHOUT GGT-100K (existing data only)
 bash train.sh --method swinir \
-  --train-jsonl train_existing_data.jsonl \
+  --train-jsonl train_existing.jsonl \
   --gpus 0
 
 # (2) Train WITH GGT-100K (existing + GGT-100K)
@@ -228,7 +219,7 @@ All baseline inference commands are unified in `test.sh`.
 
 Common arguments:
 
-- `--test-jsonl`: paired test JSONL (each line: `{"gt":"...","lq":"..."},"prompt":"..."`; absolute paths recommended)
+- `--test-jsonl`: paired test JSONL (each line: `{"gt":"...","lq":"...","prompt":"..."}`; absolute paths recommended)
 - `--ckpt`: checkpoint path (format depends on method: `.pth` / `.pt` / `.ckpt`)
 - `--results-dir`: output directory (optional)
 
@@ -277,15 +268,12 @@ bash test.sh --method flux-controlnet \
 <a id="contact"></a>
 ## &#x1F4EE; Contact
 
-**TODO**: Add contact email(s).
+If you have any questions, please feel free to contact: `xiangtao.kong@connect.polyu.hk`
 
 <a id="citation"></a>
 ## &#x1F4DA; Citation
 
 **TODO**: Add BibTeX for GGT-100K.
 
-## &#x2696;&#xFE0F; License
-
-**TODO**: Add repository / dataset license terms.
 
 
