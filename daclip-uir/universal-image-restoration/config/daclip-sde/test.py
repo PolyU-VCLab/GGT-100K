@@ -35,20 +35,20 @@ parser.add_argument(
     "--meta",
     type=str,
     default=None,
-    help='jsonl 清单文件，每行形如 {"lq":"绝对路径","gt":"绝对路径"}',
+    help='JSONL manifest: each line {"lq":"abs_path","gt":"abs_path"}',
 )
 parser.add_argument(
     "--results-dir",
     type=str,
     default=None,
-    help="可选：覆盖结果输出目录",
+    help="Optional: override output directory",
 )
 args = parser.parse_args()
 opt = option.parse(args.opt, is_train=False)
 
 opt = option.dict_to_nonedict(opt)
 
-# 支持 FoundIR 类似的 meta(jsonl) 输入：统一切换到 MD_jsonl 数据集。
+# FoundIR-style meta (jsonl) input: switch dataset to MD_jsonl.
 if args.meta is not None:
     if not os.path.isfile(args.meta):
         raise FileNotFoundError(f"meta file not found: {args.meta}")
@@ -105,7 +105,7 @@ device = model.device
 
 # clip_model, _preprocess = clip.load("ViT-B/32", device=device)
 if opt['path']['daclip'] is not None:
-    clip_model, preprocess = open_clip.create_model_from_pretrained('daclip_ViT-B-32', pretrained=opt['path']['daclip'])
+    clip_model, preprocess = open_clip.create_model_from_pretrained('daclip_ViT-B-32', pretrained="/home/notebook/data/group/zjx/project/RealLQ/Baseline_training_code/daclip-uir/pretrained/daclip_ViT-B-32.pt")
 else:
     clip_model, _, preprocess = open_clip.create_model_and_transforms('ViT-B-32', pretrained='laion2b_s34b_b79k')
 tokenizer = open_clip.get_tokenizer('ViT-B-32')
@@ -118,7 +118,7 @@ lpips_fn = lpips.LPIPS(net='alex').to(device)
 
 scale = opt['degradation']['scale']
 sampling_mode = opt["sde"]["sampling_mode"]
-# 仅推理保存结果，默认关闭指标计算。
+# Inference-only save; metrics off by default.
 compute_metrics = False
 
 for test_loader in test_loaders:
@@ -150,12 +150,12 @@ for test_loader in test_loaders:
         single_img_ssim = []
         single_img_psnr_y = []
         single_img_ssim_y = []
-        # 兼容 MD_jsonl：该数据集一定有 GT，但不一定提供 LQ_path 字段。
+        # MD_jsonl always has GT; LQ_path field may be absent.
         need_GT = compute_metrics and ("GT" in test_data) and ("GT_path" in test_data)
         gt_path_list = test_data.get("GT_path", None)
         lq_path_list = test_data.get("LQ_path", test_data.get("lq_path", None))
         img_path = None
-        # 命名与指标计算解耦：无论是否计算指标，都优先使用数据样本中的原始路径字段。
+        # Naming decoupled from metrics: prefer original path fields from the sample.
         if gt_path_list is not None:
             img_path = gt_path_list[0] if isinstance(gt_path_list, (list, tuple)) else gt_path_list
         elif lq_path_list is not None:

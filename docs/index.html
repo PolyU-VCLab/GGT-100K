@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="GGT-100K: Generative Ground Truth for Generalizable Real-World Image Restoration">
+  <title>GGT-100K | PolyU VCLab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <nav class="float-nav" aria-label="Section navigation">
+    <a href="#top" data-section="top">Top</a>
+    <a href="#abstract" data-section="abstract">Abstract</a>
+    <a href="#ggt100k" data-section="ggt100k">GGT-100K</a>
+    <a href="#ggt-construction" data-section="ggt-construction">GGT Construction</a>
+    <div class="sub">
+      <a href="#source-collection" data-section="source-collection">Collection</a>
+      <a href="#mfm-evaluation" data-section="mfm-evaluation">MFM Eval</a>
+      <a href="#quality-control" data-section="quality-control">QC</a>
+    </div>
+    <a href="#validation" data-section="validation">Validation</a>
+    <a href="#citation" data-section="citation">Citation</a>
+  </nav>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="logos">
+        <a href="https://www.polyu.edu.hk/" target="_blank" rel="noopener">
+          <img src="static/images/polyu-logo.png" alt="PolyU">
+        </a>
+        <a href="https://www4.comp.polyu.edu.hk/~cslzhang/" target="_blank" rel="noopener">
+          <img src="static/images/vclab-logo.jpg" alt="VCLab">
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero" id="top">
+      <div class="container">
+        <h1 class="hero-title">
+          <span class="hero-title-main">GGT-100K</span>
+          <span class="hero-title-sub">Generative Ground Truth for Generalizable Real-World Image Restoration</span>
+        </h1>
+        <p class="tagline nowrap-line">Real-world LQ–HQ pairs from MFMs to expand IR generalization boundaries.</p>
+
+        <p class="authors">
+          <a href="https://scholar.google.com/citations?user=lueNzSgAAAAJ" target="_blank" rel="noopener">Xiangtao Kong</a><sup>*</sup>,
+          <a href="https://scholar.google.com/citations?user=0Z89rfUAAAAJ" target="_blank" rel="noopener">Jixin Zhao</a><sup>*</sup>,
+          <a href="https://scholar.google.com/citations?user=ZCDjTn8AAAAJ" target="_blank" rel="noopener">Lingchen Sun</a>,
+          <a href="https://scholar.google.com/citations?user=A-U8zE8AAAAJ" target="_blank" rel="noopener">Rongyuan Wu</a>,
+          <a href="https://www4.comp.polyu.edu.hk/~cslzhang/" target="_blank" rel="noopener">Lei Zhang</a><sup>†</sup>
+        </p>
+        <p class="affiliations">
+          The Hong Kong Polytechnic University · OPPO Research Institute
+        </p>
+        <p class="notes"><sup>*</sup> Equal contribution · <sup>†</sup> Corresponding author</p>
+
+        <div class="badges">
+          <a class="badge" href="https://arxiv.org" target="_blank" rel="noopener">Paper</a>
+          <a class="badge" href="https://github.com/PolyU-VCLab/GGT-100K" target="_blank" rel="noopener">GitHub</a>
+          <a class="badge" href="https://huggingface.co/datasets/VCLab-PolyU/GGT-100K" target="_blank" rel="noopener">Dataset (HuggingFace)</a>
+          <a class="badge" href="https://pan.baidu.com/s/1d-wly8RDoCOi59kBL5reSQ?pwd=f38z" target="_blank" rel="noopener">Dataset (BaiduDisk)</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Showcase (LocateAnything-style: figure-first after hero) -->
+    <section class="showcase">
+      <div class="container">
+        <figure class="showcase-fig">
+          <img src="static/images/overview.png" alt="GGT-100K overview">
+          <figcaption><strong>Overview.</strong> GGT-100K improves generalization of diverse IR models via MFM-generated paired supervision.</figcaption>
+        </figure>
+        <figure class="showcase-fig">
+          <img src="static/images/compare1.png" alt="Generalization comparison">
+          <figcaption><strong>Generalization.</strong> Training with GGT-100K yields stronger real-world restoration on rain, haze, and mixed degradations.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Highlights -->
+    <section class="highlights" id="highlights">
+      <div class="container">
+        <p class="section-label">Highlights</p>
+        <h2 class="section-title">Key Takeaways</h2>
+        <div class="highlight-grid">
+          <article class="highlight-card">
+            <h3>Generative Ground Truth</h3>
+            <p>MFMs synthesize HQ targets from real LQ images—scalable paired data without physical capture.</p>
+          </article>
+          <article class="highlight-card">
+            <h3>103K Real-World Pairs</h3>
+            <p>GGT-100K covers six degradation categories, plus a curated 500-pair test set. Each category contains complex mixed degradations.</p>
+          </article>
+          <article class="highlight-card">
+            <h3>Rigorous Pipeline</h3>
+            <p>9 MFMs evaluated → Nano-Banana-2 selected → metric + VLM + manual quality control.</p>
+          </article>
+          <article class="highlight-card">
+            <h3>Broad Model Gains</h3>
+            <p>Consistent improvements on 10 baselines; largest gains on generative IR models.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Abstract -->
+    <section id="abstract">
+      <div class="container">
+        <p class="section-label">Abstract</p>
+        <h2 class="section-title">Abstract</h2>
+        <div class="abstract-box">
+          <p>
+            Real-world image restoration (IR) is bottlenecked by the scarcity of high-quality paired training data. Synthetic datasets are abundant but often fail to model real-world degradations, while real-world paired datasets are expensive and difficult to capture. As a result, IR models trained on these datasets show limited generalization in real-world scenarios. In this work, we propose <strong>Generative Ground Truth (GGT)</strong> by using generative multimodal foundation models (MFMs) to produce high-quality (HQ) targets from real-world low-quality (LQ) images. We first conduct a systematic evaluation of nine state-of-the-art MFMs, including Nano-Banana-2 and GPT-Image-2, on images of various scenes and degradation types. The results demonstrate that Nano-Banana-2 with VLM-based adaptive prompting shows the highest capability to synthesize perceptually realistic and content-faithful HQ targets, which can serve as the GGT for the LQ input. We then employ Nano-Banana-2 to build a GGT synthesis pipeline with multi-stage quality control and construct <strong>GGT-100K</strong>, an LQ-HQ paired dataset comprising <strong>103,707</strong> training pairs and covering diverse scenes and complex real-world degradations. A test set of <strong>500</strong> image pairs is also established. Extensive experiments show that GGT-100K consistently improves the real-world generalization of a wide range of IR models, with particularly strong benefits for finetuning generative models for IR tasks.
+          </p>
+          <p class="keywords"><strong>Keywords:</strong> Generalizable image restoration · Generative ground truth · Multimodal foundation models</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- GGT-100K Description -->
+    <section id="ggt100k">
+      <div class="container">
+        <p class="section-label">Dataset</p>
+        <h2 class="section-title">GGT-100K Dataset</h2>
+        <p class="section-lead nowrap-line">
+          A large-scale real-world LQ–HQ dataset built with generative MFMs, designed as a <em>complementary</em> source to existing data—not a replacement.
+        </p>
+
+        <div class="stat-row">
+          <div class="stat-card"><span class="num">103,707</span><span class="label">Train pairs</span></div>
+          <div class="stat-card"><span class="num">500</span><span class="label">Test pairs</span></div>
+          <div class="stat-card"><span class="num">1024²</span><span class="label">Resolution</span></div>
+        </div>
+
+        <div class="category-tags">
+          <span>General Mixed</span><span>Low-Light</span><span>Haze</span>
+          <span>Rain</span><span>Snow</span><span>Old Photo</span>
+        </div>
+        <p class="compact">
+          These categories are not isolated single-degradation settings; each category contains complex mixed degradations. For example, rain images usually include rain together with blur, noise, and compression artifacts. Test pairs are manually verified for fidelity and minimal hallucination.
+        </p>
+
+        <h3 class="block-heading">Release</h3>
+        <ul class="compact-list">
+          <li><strong><a href="https://huggingface.co/datasets/VCLab-PolyU/GGT-100K/tree/main" target="_blank" rel="noopener">GGT-100K</a></strong> — paired LQ/HQ images</li>
+          <li><strong><a href="https://huggingface.co/datasets/VCLab-PolyU/GGT-100K/tree/main/existing-dataset" target="_blank" rel="noopener">existing-dataset</a></strong> — data used in our training recipe</li>
+          <li><strong><a href="https://huggingface.co/datasets/VCLab-PolyU/GGT-100K/tree/main/pretrained-models" target="_blank" rel="noopener">pretrained-models</a></strong> — 10 methods × 2 settings (20 checkpoints)</li>
+        </ul>
+        <p class="compact muted">License: <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a></p>
+      </div>
+    </section>
+
+    <!-- GGT Construction -->
+    <section id="ggt-construction">
+      <div class="container">
+        <p class="section-label">Method</p>
+        <h2 class="section-title">GGT Construction</h2>
+
+        <figure class="pipeline-fig">
+          <img src="static/images/collect.png" alt="Construction pipeline">
+          <figcaption>Construction pipeline of GGT-100K.</figcaption>
+        </figure>
+
+        <div class="method-block" id="source-collection">
+          <h3>Source Image Collection</h3>
+          <p class="compact">Real-world LQ images without HQ references, from three sources:</p>
+          <ul class="compact-list">
+            <li>Existing datasets (RESIDE, Snow100K, etc.)</li>
+            <li>Internet (CC0-licensed crawling)</li>
+            <li>Our own captures (multi-device, diverse scenes)</li>
+          </ul>
+        </div>
+
+        <div class="method-block" id="mfm-evaluation">
+          <h3>Systematic Evaluation of MFMs</h3>
+          <p class="compact">
+            <strong>9 MFMs</strong> × fixed / adaptive prompts. Evaluated on fidelity (DIV2K-Val),
+            perceptual quality (200 real LQ), VLM-R, and human preference.
+          </p>
+          <p class="callout"><strong>Selected:</strong> Nano-Banana-2 + Gemini adaptive prompting (best Avg. 0.84, human pref. 32.5%).</p>
+          <figure class="inline-fig">
+            <img src="static/images/table1.png" alt="MFM comparison">
+            <figcaption>MFM and prompting comparison.</figcaption>
+          </figure>
+        </div>
+
+        <div class="method-block" id="quality-control">
+          <h3>Multi-stage Quality Control</h3>
+          <ol class="step-list">
+            <li><strong>Metric filtering</strong> — drop pairs with no perceptual gain.</li>
+            <li><strong>VLM refinement</strong> — regenerate failed samples with feedback prompts.</li>
+            <li><strong>Manual verification</strong> — remove artifacts and content drift.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- Validating GGT Effectiveness -->
+    <section id="validation">
+      <div class="container">
+        <p class="section-label">Experiments</p>
+        <h2 class="section-title">Validating GGT Effectiveness</h2>
+        <p class="section-lead">
+          10 models trained <strong>w/o</strong> vs. <strong>w/</strong> GGT-100K (1:1 sampling with 200K existing pairs).
+        </p>
+
+        <div class="model-tags">
+          <a href="https://github.com/swz30/MPRNet" target="_blank" rel="noopener">MPRNet</a>
+          <a href="https://github.com/megvii-research/NAFNet" target="_blank" rel="noopener">NAFNet</a>
+          <a href="https://github.com/JingyunLiang/SwinIR" target="_blank" rel="noopener">SwinIR</a>
+          <a href="https://github.com/Andrew0613/X-Restormer" target="_blank" rel="noopener">X-Restormer</a>
+          <a href="https://github.com/va1shn9v/PromptIR" target="_blank" rel="noopener">PromptIR</a>
+          <a href="https://github.com/eduardzamfir/MoCE-IR" target="_blank" rel="noopener">MoCE-IR</a>
+          <a href="https://github.com/Algolzw/daclip-uir" target="_blank" rel="noopener">DA-CLIP</a>
+          <a href="https://github.com/House-Leo/FoundIR" target="_blank" rel="noopener">FoundIR</a>
+          <a href="https://github.com/black-forest-labs/flux" target="_blank" rel="noopener">FLUX-ControlNet</a>
+          <a href="https://github.com/QwenLM/Qwen-Image" target="_blank" rel="noopener">Qwen-Image-Edit</a>
+        </div>
+
+        <h3 class="block-heading">GGT-100K-500 Test Set</h3>
+        <p class="compact">GGT-100K improves fidelity, perceptual metrics, and VLM-R across all models; generative models benefit most.</p>
+        <figure class="inline-fig">
+          <img src="static/images/table2.png" alt="Quantitative results">
+          <figcaption>Quantitative comparison w/o and w/ GGT-100K.</figcaption>
+        </figure>
+        <figure class="inline-fig">
+          <img src="static/images/visual_main.png" alt="Visual results">
+        </figure>
+        <figure class="inline-fig">
+          <img src="static/images/visual2.png" alt="More visual results on real-world degradations">
+        </figure>
+        <figure class="inline-fig">
+          <img src="static/images/visual3.png" alt="Third visual comparison on real-world degradations">
+        </figure>
+
+        <h3 class="block-heading">Public RealLQ Benchmarks</h3>
+        <p class="compact">Similar trends on RealDeg and OpenReal80K—consistent AFINE-NR and VLM-R gains, especially for generative IR.</p>
+        <figure class="inline-fig">
+          <img src="static/images/table3.png" alt="Public RealLQ benchmark table">
+          <figcaption>Results on Public RealLQ Benchmarks.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Citation -->
+    <section id="citation">
+      <div class="container">
+        <p class="section-label">BibTeX</p>
+        <h2 class="section-title">Citation</h2>
+        <div class="bibtex-wrap">
+          <button type="button" class="copy-btn" id="copy-bibtex">Copy</button>
+          <pre id="bibtex-content">@article{kong2026ggt100k,
+  title   = {GGT-100K: Generative Ground Truth for Generalizable Real-World Image Restoration},
+  author  = {Kong, Xiangtao and Zhao, Jixin and Sun, Lingchen and Wu, Rongyuan and Zhang, Lei},
+  journal = {arXiv preprint arXiv:XXXX.XXXXX},
+  year    = {2026}
+}</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      &copy; 2026 <a href="https://polyu-vclab.github.io/" target="_blank" rel="noopener">PolyU VCLab</a>
+      · <a href="mailto:xiangtao.kong@connect.polyu.hk">xiangtao.kong@connect.polyu.hk</a>
+    </p>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

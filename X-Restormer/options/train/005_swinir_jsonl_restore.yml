@@ -1,0 +1,115 @@
+# SwinIR (x1 restore) + JSONL pairs; aligned with 001_xrestormer_jsonl_restore.yml settings.
+
+# general settings
+name: 005_swinir_jsonl_restore
+model_type: SwinIRModel
+scale: 1
+# World size follows launch; set num_gpu to match nproc_per_node.
+num_gpu: 8
+manual_seed: 123
+padding_size: 64
+
+# dataset and data loader settings
+datasets:
+  train:
+    name: JsonlTrain
+    type: JsonlPairedImageDataset
+    jsonl_file: /path/to/train_pairs.jsonl
+    dataroot_gt: .
+    dataroot_lq: .
+    filename_tmpl: '{}'
+    io_backend:
+      type: disk
+
+    use_hflip: true
+    use_rot: true
+
+    use_shuffle: true
+    num_worker_per_gpu: 4
+    batch_size_per_gpu: 2
+    dataset_enlarge_ratio: 1
+    prefetch_mode: ~
+    pin_memory: false
+
+    gt_size: 128
+
+  # Optional validation — uncomment val_1 and the val: block below when val JSONL is ready.
+  # val_1:
+  #   name: JsonlVal
+  #   type: JsonlPairedImageDataset
+  #   jsonl_file: /path/to/val_pairs.jsonl
+  #   dataroot_gt: .
+  #   dataroot_lq: .
+  #   io_backend:
+  #     type: disk
+
+# network structures (x1 restore; no pixelshuffle upscale head)
+network_g:
+  type: SwinIR
+  upscale: 1
+  in_chans: 3
+  img_size: 128
+  window_size: 8
+  img_range: 1.0
+  depths: [6, 6, 6, 6, 6, 6]
+  embed_dim: 174
+  num_heads: [6, 6, 6, 6, 6, 6]
+  mlp_ratio: 2.0
+  upsampler: ''
+  resi_connection: '1conv'
+
+path:
+  pretrain_network_g: ~
+  strict_load_g: false
+  resume_state: ~
+
+train:
+  optim_g:
+    type: AdamW
+    lr: !!float 3e-4
+    betas: [0.9, 0.99]
+
+  scheduler:
+    type: CosineAnnealingRestartCyclicLR
+    periods: [92000, 208000]
+    restart_weights: [1,1]
+    eta_mins: [0.0003,0.000001]
+
+  mixing_augs:
+    mixup: false
+    mixup_beta: 1.2
+    use_identity: true
+
+  total_iter: 300000
+  warmup_iter: -1
+
+  pixel_opt:
+    type: L1Loss
+    loss_weight: 1.0
+    reduction: mean
+
+# val:
+#   val_freq: !!float 5000
+#   save_img: true
+#   pbar: false
+#
+#   metrics:
+#     psnr:
+#       type: calculate_psnr
+#       crop_border: 0
+#       test_y_channel: false
+#       better: higher
+#     # ssim:
+#     #   type: calculate_ssim
+#     #   crop_border: 0
+#     #   test_y_channel: false
+#     #   better: higher
+
+logger:
+  print_freq: 100
+  save_checkpoint_freq: !!float 5e3
+  use_tb_logger: true
+
+dist_params:
+  backend: nccl
+  port: 29500

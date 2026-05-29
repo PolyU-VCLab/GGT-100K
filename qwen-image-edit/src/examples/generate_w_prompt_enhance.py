@@ -15,7 +15,7 @@ aspect_ratios = {
     "3:4": (1140, 1472)
 }
 
-prompt = "一只可爱的小猫坐在花园里"  # Chinese prompt
+prompt = "一只可爱的小猫坐在花园里"  # example prompt (Chinese)
 prompt = rewrite(prompt)
 
 width, height = aspect_ratios["16:9"]

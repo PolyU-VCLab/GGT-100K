@@ -1,0 +1,54 @@
+# PromptIR JSONL restore — test (aligned with train/003_promptir_jsonl_restore.yml)
+# Data: JsonlPairedImageDataset; each line {"gt":"abs_path","lq":"abs_path"}
+# Set jsonl_file and pretrain_network_g before use.
+
+name: 003_promptir_jsonl_restore
+model_type: RestormerModel
+scale: 1
+num_gpu: 1
+manual_seed: 123
+padding_size: 64
+
+datasets:
+  test_1:
+    name: JsonlTest
+    type: JsonlPairedImageDataset
+    jsonl_file: /path/to/test_pairs.jsonl
+    dataroot_gt: .
+    dataroot_lq: .
+    filename_tmpl: '{}'
+    io_backend:
+      type: disk
+
+network_g:
+  type: PromptIR
+  inp_channels: 3
+  out_channels: 3
+  dim: 48
+  num_blocks: [4, 6, 6, 8]
+  num_refinement_blocks: 4
+  heads: [1, 2, 4, 8]
+  ffn_expansion_factor: 2.66
+  bias: false
+  LayerNorm_type: WithBias
+  decoder: true
+
+path:
+  pretrain_network_g: ~
+  strict_load_g: false
+  resume_state: ~
+
+val:
+  save_img: true
+  suffix: ~
+  pbar: true
+  metrics:
+    psnr:
+      type: calculate_psnr
+      crop_border: 0
+      test_y_channel: false
+      better: higher
+
+dist_params:
+  backend: nccl
+  port: 29502

@@ -7,3 +7,5 @@ Jinja2
 datasets
 wandb
 SentencePiece
+timm
+loralib

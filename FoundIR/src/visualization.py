@@ -1288,7 +1288,7 @@ class Trainer(object):
             # input_image = cv2.cvtColor(input_image, cv2.COLOR_BGR2RGB)
             
             preprocess = transforms.Compose([
-                transforms.ToTensor(),              # 将图像转换为PyTorch张量
+                transforms.ToTensor(),              # image to tensor
             ])
             x_input_sample = preprocess(input_image).unsqueeze(0).to(self.device)
  

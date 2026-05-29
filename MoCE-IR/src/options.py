@@ -34,7 +34,7 @@ def base_parser():
         default="standard",
         help=(
             "standard | paired_meta | CDD11_all | CDD11_single | CDD11_double | CDD11_triple. "
-            "paired_meta: 从 --meta 读取 GT/LQ 配对（jsonl 或 txt），与 FoundIR/X-Restormer 列表格式一致。"
+            "paired_meta: GT/LQ pairs from --meta (jsonl or txt), same list format as FoundIR/X-Restormer."
         ),
     )
     parser.add_argument('--loss_type', default="L1", help='Loss type.')
@@ -49,63 +49,63 @@ def base_parser():
         '--ckpt',
         type=str,
         default=None,
-        help='测试/推理：Lightning .ckpt 的完整路径（与下面 checkpoint_id 二选一即可）。',
+        help='Inference: full path to Lightning .ckpt (or use --checkpoint_id below).',
     )
     parser.add_argument(
         '--checkpoint_id',
         type=str,
         default=None,
-        help='训练产物子目录名：加载 checkpoints/<checkpoint_id>/last.ckpt；也可直接写 .ckpt 的完整路径。',
+        help='Experiment subdir under checkpoints/<id>/last.ckpt, or a full .ckpt path.',
     )
     parser.add_argument(
         '--result_name',
         type=str,
         default=None,
-        help='保存子目录名：<results_dir>/<result_name>/<benchmark>/；默认用 ckpt 文件名（无扩展名）或实验子目录名。',
+        help='Output subdir: <results_dir>/<result_name>/<benchmark>/; default from ckpt stem or experiment id.',
     )
     parser.add_argument(
         '--results_dir',
         type=str,
         default=None,
-        help='测试结果根目录（默认：当前工作目录下的 results）。最终路径：<results_dir>/<result_name>/<benchmark>/。',
+        help='Results root (default: ./results). Final path: <results_dir>/<result_name>/<benchmark>/.',
     )
     parser.add_argument(
         '--benchmarks',
         nargs='+',
         help=(
-            "测试任务：lolv1、gopro、derain、dehaze、denoise_*、cdd11、paired_jsonl 等。"
-            "paired_jsonl：与训练 paired_meta 相同，需 --meta（jsonl 或 txt）与 --de_type paired。"
+            "Benchmarks: lolv1, gopro, derain, dehaze, denoise_*, cdd11, paired_jsonl, etc. "
+            "paired_jsonl: same as paired_meta training; needs --meta and --de_type paired."
         ),
     )
     parser.add_argument('--save_results', action="store_true", help="Save restored outputs.")
 
     # Paths
     parser.add_argument('--data_file_dir', type=str, default=os.path.join(pathlib.Path.home(), "datasets"), help='Path to datasets.')
-    # paired_meta：显式 GT/LQ 路径列表（与 FoundIR 一致）
+    # paired_meta: explicit GT/LQ path list (FoundIR-compatible)
     parser.add_argument(
         '--meta',
         type=str,
         default=None,
-        help='paired_meta 专用：配对列表文件。.jsonl 每行 {"gt":"...","lq":"..."}（推荐绝对路径）；'
-        '或 .txt 每行 "GT相对路径, LQ相对路径"（逗号+空格），相对 --paired_dataroot 下 GT/LQ 子目录。',
+        help='paired_meta: pair list file. jsonl: {"gt":"...","lq":"..."} per line (abs paths recommended); '
+        'txt: "GT_rel, LQ_rel" per line under --paired_dataroot GT/LQ subdirs.',
     )
     parser.add_argument(
         '--paired_dataroot',
         type=str,
         default=None,
-        help='paired_meta + txt 时：数据根目录，默认使用 LQ=<root>/LQ、GT=<root>/GT 与 FoundIR 一致。',
+        help='paired_meta + txt: data root; default LQ=<root>/LQ, GT=<root>/GT (FoundIR layout).',
     )
     parser.add_argument(
         '--paired_lq_root',
         type=str,
         default=None,
-        help='paired_meta + txt 时覆盖 LQ 根目录（默认 <paired_dataroot>/LQ）。',
+        help='paired_meta + txt: override LQ root (default <paired_dataroot>/LQ).',
     )
     parser.add_argument(
         '--paired_gt_root',
         type=str,
         default=None,
-        help='paired_meta + txt 时覆盖 GT 根目录（默认 <paired_dataroot>/GT）。',
+        help='paired_meta + txt: override GT root (default <paired_dataroot>/GT).',
     )
     parser.add_argument('--output_path', type=str, default="output/", help='Output save path.')
     parser.add_argument('--wblogger', action="store_true", help='Log to Weights & Biases.')

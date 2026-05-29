@@ -1,0 +1,125 @@
+# X-Restormer training from JSONL; each line gt/lq must be absolute paths (see sample_gt_lq_pairs_jsonl.format_paths_for_jsonl)
+# Update jsonl_file and val jsonl before use.
+
+# general settings
+name: 001_xrestormer_jsonl_restore
+model_type: RestormerModel
+scale: 1
+# Under distributed launch, world size follows torchrun nproc_per_node, not num_gpu below.
+# Set num_gpu to match launched processes (e.g. 8 GPUs -> 8) to avoid confusion.
+num_gpu: 8
+manual_seed: 123
+padding_size: 64
+
+# dataset and data loader settings
+datasets:
+  train:
+    name: JsonlTrain
+    type: JsonlPairedImageDataset
+    # Training pairs: one {"gt":"...", "lq":"..."} per line
+    jsonl_file: /path/to/train_pairs.jsonl
+    # Placeholders; some tooling reads these fields but JsonlPairedImageDataset ignores them
+    dataroot_gt: .
+    dataroot_lq: .
+    filename_tmpl: '{}'
+    io_backend:
+      type: disk
+
+    use_hflip: true
+    use_rot: true
+
+    use_shuffle: true
+    num_worker_per_gpu: 4
+    batch_size_per_gpu: 4
+    dataset_enlarge_ratio: 1
+    prefetch_mode: ~
+    pin_memory: false
+
+    gt_size: 256
+
+  # Optional validation — uncomment val_1 and the val: block below when val JSONL is ready.
+  # Val split: scripts/split_val_from_train_jsonl.py (10 samples per class from train).
+  # val_1:
+  #   name: JsonlVal
+  #   type: JsonlPairedImageDataset
+  #   jsonl_file: /path/to/val_pairs.jsonl
+  #   dataroot_gt: .
+  #   dataroot_lq: .
+  #   io_backend:
+  #     type: disk
+
+# network structures (scale must match top-level scale)
+network_g:
+  type: XRestormer
+  inp_channels: 3
+  out_channels: 3
+  dim: 48
+  num_blocks: [2, 4, 4, 4]
+  num_refinement_blocks: 4
+  channel_heads: [1, 2, 4, 8]
+  spatial_heads: [1, 2, 4, 8]
+  overlap_ratio: [0.5, 0.5, 0.5, 0.5]
+  window_size: 8
+  spatial_dim_head: 16
+  ffn_expansion_factor: 2.66
+  bias: False
+  LayerNorm_type: WithBias
+  dual_pixel_task: False
+  scale: 1
+
+path:
+  pretrain_network_g: ~
+  strict_load_g: false
+  resume_state: ~
+
+train:
+  optim_g:
+    type: AdamW
+    lr: !!float 3e-4
+    betas: [0.9, 0.99]
+
+  scheduler:
+    type: CosineAnnealingRestartCyclicLR
+    periods: [92000, 208000]
+    restart_weights: [1, 1]
+    eta_mins: [0.0003, 0.000001]
+
+  mixing_augs:
+    mixup: false
+    mixup_beta: 1.2
+    use_identity: true
+
+  total_iter: 300000
+  warmup_iter: -1
+
+  pixel_opt:
+    type: L1Loss
+    loss_weight: 1.0
+    reduction: mean
+
+# val:
+#   val_freq: !!float 5000
+#   save_img: true
+#   pbar: false
+#
+#   metrics:
+#     psnr:
+#       type: calculate_psnr
+#       crop_border: 0
+#       test_y_channel: false
+#       better: higher
+#     # ssim:
+#     #   type: calculate_ssim
+#     #   crop_border: 0
+#     #   test_y_channel: false
+#     #   better: higher
+
+logger:
+  print_freq: 100
+  save_checkpoint_freq: !!float 5e3
+  use_tb_logger: true
+  # No wandb block; train.py sets WANDB_DISABLED to avoid headless wandb/TB sync issues
+
+dist_params:
+  backend: nccl
+  port: 29500

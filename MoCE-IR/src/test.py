@@ -51,14 +51,14 @@ def calc_ssim(img1, img2):
 
 
 def resolve_checkpoint_path(opt):
-    """返回 (ckpt_path, default_result_tag)。支持 --ckpt、--checkpoint_id 为 .ckpt 路径或实验目录名。"""
+    """Return (ckpt_path, default_result_tag). --ckpt / --checkpoint_id may be a file or experiment dir."""
     ckpt_arg = getattr(opt, "ckpt", None)
     cid = getattr(opt, "checkpoint_id", None)
 
     if ckpt_arg:
         p = os.path.abspath(os.path.expanduser(ckpt_arg))
         if not os.path.isfile(p):
-            raise FileNotFoundError(f"checkpoint 不存在: {p}")
+            raise FileNotFoundError(f"checkpoint not found: {p}")
         stem = os.path.splitext(os.path.basename(p))[0]
         return p, stem
 
@@ -67,15 +67,15 @@ def resolve_checkpoint_path(opt):
         if exp.endswith(".ckpt") or os.path.isfile(exp):
             p = os.path.abspath(exp)
             if not os.path.isfile(p):
-                raise FileNotFoundError(f"checkpoint 不存在: {p}")
+                raise FileNotFoundError(f"checkpoint not found: {p}")
             stem = os.path.splitext(os.path.basename(p))[0]
             return p, stem
         p = os.path.abspath(os.path.join(opt.ckpt_dir, cid, "last.ckpt"))
         if not os.path.isfile(p):
-            raise FileNotFoundError(f"checkpoint 不存在: {p}")
+            raise FileNotFoundError(f"checkpoint not found: {p}")
         return p, cid
 
-    raise ValueError("请指定 --ckpt 指向 .ckpt 文件，或 --checkpoint_id（实验子目录名或 .ckpt 完整路径）")
+    raise ValueError("Specify --ckpt (.ckpt file) or --checkpoint_id (experiment dir or full .ckpt path)")
 
 
 ####################################################################################################
@@ -105,7 +105,7 @@ class PLTestModel(pl.LightningModule):
 
 
 def _results_save_dir(opts, result_tag: str) -> str:
-    """<results_dir>/<result_tag>/<benchmark>；results_dir 默认 <cwd>/results。"""
+    """<results_dir>/<result_tag>/<benchmark>; results_dir defaults to <cwd>/results."""
     root = getattr(opts, "results_dir", None)
     if root:
         root = os.path.abspath(os.path.expanduser(root))
@@ -128,7 +128,7 @@ def run_test(opts, net, dataset, factor=8):
     save_dir = _results_save_dir(opts, result_tag)
     if opts.save_results:
         pathlib.Path(save_dir).mkdir(parents=True, exist_ok=True)
-        print(f"[test] 保存目录: {save_dir}")
+        print(f"[test] save dir: {save_dir}")
     calc_lpips = LearnedPerceptualImagePatchSimilarity(net_type='vgg', normalize=True, reduction="mean").cuda()
     psnr, ssim, lpips = [], [], []
     with torch.no_grad():
@@ -218,10 +218,9 @@ def main(opt):
         net = PLTestModel.load_from_checkpoint(ckpt_path, opt=opt).cuda()
     except Exception as e:
         print(
-            "\n[test] 加载 checkpoint 失败。常见原因：\n"
-            "  • --model 与权重不一致：MoCE_IR_S（dim=32）与 MoCE_IR（dim=48）架构不同，"
-            "需与训练/官方包名一致（例如 MoCE_IR_S_AIO5 → --model MoCE_IR_S）。\n"
-            "  • 当前 opt.model = %r\n" % (getattr(opt, "model", None),)
+            "\n[test] Failed to load checkpoint. Common causes:\n"
+            "  • --model mismatch: MoCE_IR_S (dim=32) vs MoCE_IR (dim=48); match training package name.\n"
+            "  • current opt.model = %r\n" % (getattr(opt, "model", None),)
         )
         raise e
     net.eval()

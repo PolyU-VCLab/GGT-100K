@@ -436,7 +436,7 @@ with gr.Blocks(css=css) as demo:
         gr.Markdown(" # [Qwen-Image](https://huggingface.co/Qwen/Qwen-Image)")
         gr.Markdown("[Learn more](https://huggingface.co/Qwen/Qwen-Image) about the Qwen-Image series. Try on [Hugging Face API](https://huggingface.co/Qwen/Qwen-Image), or [download model](https://huggingface.co/Qwen/Qwen-Image) to run locally with ComfyUI or diffusers.")
         gr.Markdown("**For better results when generating images with text, try enclosing the text you want in quotation marks like this: \"text you want\"**")
-        gr.Markdown("**如果想在生成图像时获得更好的文字效果，建议将你想要的文字用引号括起来，例如：\"你想要的文字\"。**")
+        gr.Markdown("**For better text rendering, wrap desired text in quotes, e.g. \"your text here\".**")
         
         with gr.Row():
                 prompt = gr.Text(

@@ -7,7 +7,7 @@
 
 # GGT-100K: Generative Ground Truth for Generalizable Real-World Image Restoration
 
-<p align="center"><i>A real paired dataset to expand the generalization boundaries of real-world image restoration models.</i></p>
+<p align="center"><i>Real-world LQ–HQ pairs from MFMs to expand IR generalization boundaries.</i></p>
 
 
 [![Paper](https://img.shields.io/badge/Paper-arXiv-b31b1b.svg)](https://arxiv.org)
@@ -115,7 +115,7 @@ This dataset is released under the **Creative Commons Attribution-NonCommercial-
 <p align="center">
   <img src="assets/collect.png" alt="GGT-100K construction overview" width="100%">
 </p>
-<p align="center"><em>GGT-100K is constructed by: these four steps.</em></p>
+<p align="center"><em>GGT-100K is constructed by these four steps.</em></p>
 
 ### Restoration evaluation of MFMs
 
@@ -193,16 +193,19 @@ bash train.sh --method moce-ir \
   --train-jsonl train_existing_GGT.jsonl \
   --model MoCE_IR_S --epochs 120 --num_gpus 1
 
-# Qwen-Image-Edit (LoRA finetune; requires torchrun; output_dir controlled by --workdir)
+# Qwen-Image-Edit (LoRA finetune; requires full Qwen-Image-Edit-2511 base weights + torchrun)
+# train.sh auto-detects weights under qwen-image-edit/Qwen-Image-Edit-2511 or ../Edit_model/Qwen/Qwen-Image-Edit-2511
 bash train.sh --method qwen-image-edit \
   --train-jsonl train_existing_GGT.jsonl \
   --workdir ./outputs_qwenir
+# Or: --qwen-pretrained-model /abs/path/to/Qwen-Image-Edit-2511
 
-# Flux-ControlNet (requires base FLUX model path)
+# Flux-ControlNet (defaults match wry train_controlnet_flux_ir.py launch recipe)
+#   bf16, batch=2/GPU, lr=5e-5, 8bit Adam, 200k steps; override via extra args if needed
 bash train.sh --method flux-controlnet \
   --train-jsonl train_existing_GGT.jsonl \
-  --flux-pretrained-model /abs/path/to/FLUX.1-dev \
-  --workdir ./outputs_flux_controlnet
+  --workdir ./outputs_flux_controlnet \
+  --gpus 0
 ```
 
 ---

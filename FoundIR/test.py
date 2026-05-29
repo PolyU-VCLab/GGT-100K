@@ -1,5 +1,10 @@
 import os
 import sys
+
+_REPO_ROOT = os.path.abspath(os.path.dirname(os.path.abspath(__file__)))
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
 import argparse
 from pathlib import Path
 
@@ -9,27 +14,26 @@ from src.model import ResidualDiffusion, Trainer, UnetRes, set_seed
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="FoundIR 测试：GT/LQ 路径对（--meta 为 txt 或 jsonl），可指定权重与结果目录。"
+        description="FoundIR inference: GT/LQ pairs via --meta (txt or jsonl); set checkpoint and output dir."
     )
     parser.add_argument(
         "--meta",
         type=str,
         required=True,
-        help='配对列表：txt 每行 "GT相对路径, LQ相对路径"（相对 --dataroot）；'
-        '或 .jsonl 每行 {"gt":"绝对路径","lq":"绝对路径"}',
+        help='Pair list: txt lines "GT_rel, LQ_rel" under --dataroot; or jsonl {"gt":"abs","lq":"abs"} per line',
     )
     parser.add_argument(
         "--dataroot",
         type=str,
         default="./MillionIRData/Test",
-        help="txt 列表时 GT/LQ 的根目录（jsonl 绝对路径时可任意占位）",
+        help="Root for txt lists (placeholder ok when jsonl uses absolute paths)",
     )
     parser.add_argument("--phase", type=str, default="test")
     parser.add_argument(
         "--max_dataset_size",
         type=float,
         default=float("inf"),
-        help="限制样本数；默认不限制",
+        help="Cap number of samples (default: no limit)",
     )
     parser.add_argument("--load_size", type=int, default=256)
     parser.add_argument("--crop_size", type=int, default=256)
@@ -38,7 +42,7 @@ def parse_args():
         "--preprocess",
         type=str,
         default="none",
-        help="测试常用 none；与训练 crop 等一致时可改",
+        help="Preprocess mode; inference often uses none; match training if needed",
     )
     parser.add_argument("--no_flip", type=bool, default=True)
     parser.add_argument("--bsize", type=int, default=2)
@@ -47,25 +51,25 @@ def parse_args():
         "--ckpt-dir",
         type=str,
         default="premodel",
-        help="含 model-<milestone>.pt 的目录（与训练 save 目录一致）；与 --ckpt 二选一",
+        help="Directory with model-<milestone>.pt (training save dir); use --ckpt instead if preferred",
     )
     parser.add_argument(
         "--ckpt",
         type=str,
         default=None,
-        help="直接指定权重文件路径（如 .../model-2000.pt），若设置则忽略 --ckpt-dir 与 --load-milestone",
+        help="Direct path to weights (e.g. model-2000.pt); ignores --ckpt-dir and --load-milestone",
     )
     parser.add_argument(
         "--load-milestone",
         type=int,
         default=2000,
-        help="加载 <ckpt-dir>/model-<load-milestone>.pt（默认 2000）",
+        help="Load <ckpt-dir>/model-<load-milestone>.pt (default 2000)",
     )
     parser.add_argument(
         "--results-dir",
         type=str,
         default="./results",
-        help="测试结果（生成图）保存根目录，将自动创建子目录",
+        help="Root directory for restored images (subdirs created as needed)",
     )
     parser.add_argument("--sampling-timesteps", type=int, default=4)
     parser.add_argument(
@@ -73,7 +77,7 @@ def parse_args():
         type=str,
         default="im2overlap",
         choices=("im2overlap", "weight", "none"),
-        help="大图分块：im2overlap（默认）| weight | none 整图",
+        help="Large-image tiling: im2overlap (default) | weight | none (full image)",
     )
     parser.add_argument("--test-crop-size", type=int, default=1024)
     parser.add_argument("--test-crop-stride", type=int, default=512)
@@ -89,7 +93,7 @@ def main():
 
     meta_path = Path(opt.meta).expanduser()
     if not meta_path.is_file():
-        print(f"[test] 错误：找不到 meta 文件: {meta_path}", file=sys.stderr)
+        print(f"[test] Error: meta file not found: {meta_path}", file=sys.stderr)
         sys.exit(1)
 
     if opt.ckpt:
@@ -97,7 +101,7 @@ def main():
     else:
         ckpt_path = Path(opt.ckpt_dir).expanduser().resolve() / f"model-{opt.load_milestone}.pt"
     if not ckpt_path.is_file():
-        print(f"[test] 错误：找不到权重: {ckpt_path}", file=sys.stderr)
+        print(f"[test] Error: checkpoint not found: {ckpt_path}", file=sys.stderr)
         sys.exit(1)
 
     save_and_sample_every = 1000
@@ -147,7 +151,7 @@ def main():
         test_res_or_noise=test_res_or_noise,
     )
 
-    # 初始化时 results_folder 仅用于 load 路径前缀；加载后改为 --results-dir 写结果
+    # results_folder is only a load-path prefix at init; outputs go to --results-dir after load
     trainer = Trainer(
         diffusion,
         dataset,
@@ -176,8 +180,8 @@ def main():
 
     out_dir = Path(opt.results_dir).expanduser().resolve()
     trainer.set_results_folder(str(out_dir))
-    print(f"[test] 权重: {ckpt_path}")
-    print(f"[test] 结果保存目录: {out_dir}")
+    print(f"[test] checkpoint: {ckpt_path}")
+    print(f"[test] output dir: {out_dir}")
 
     crop_phase = None if opt.crop_phase == "none" else opt.crop_phase
     if crop_phase is None:

@@ -155,6 +155,8 @@ def main():
 
 
     #### create train and val dataloader
+    train_loader = None
+    val_loader = None
     dataset_ratio = 200  # enlarge the size of each epoch
     for phase, dataset_opt in opt["datasets"].items():
         if phase == "train":
@@ -195,7 +197,8 @@ def main():
         else:
             raise NotImplementedError("Phase [{:s}] is not recognized.".format(phase))
     assert train_loader is not None
-    assert val_loader is not None
+    if val_loader is None and rank <= 0:
+        logger.info("Validation disabled (no datasets.val in config).")
 
     #### create model
     model = create_model(opt) 
@@ -240,7 +243,7 @@ def main():
     
     os.makedirs('image', exist_ok=True)
     wall_start = time.time()
-    # 用于估计速度/ETA（滑动窗口）
+    # Sliding window for speed / ETA estimate
     speed_window = []
     speed_window_size = 50
     last_iter_t = time.time()
@@ -274,7 +277,7 @@ def main():
                 now = time.time()
                 dt = max(1e-6, now - last_iter_t)
                 last_iter_t = now
-                # 记录每个 print_freq 的耗时，估计 it/s
+                # Track dt per print_freq interval for it/s
                 speed_window.append(dt)
                 if len(speed_window) > speed_window_size:
                     speed_window.pop(0)
@@ -300,8 +303,9 @@ def main():
                 if rank <= 0:
                     logger.info(message)
 
-            # validation, to produce ker_map_list(fake)
-            if current_step % opt["train"]["val_freq"] == 0 and rank <= 0:
+            # validation (optional; requires datasets.val and train.val_freq in config)
+            val_freq = int(opt["train"].get("val_freq", 0) or 0)
+            if val_loader is not None and val_freq > 0 and current_step % val_freq == 0 and rank <= 0:
                 torch.cuda.empty_cache()
                 avg_psnr = 0.0
                 idx = 0

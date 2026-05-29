@@ -1,12 +1,19 @@
 """
-若报错 ImportError: libGL.so.1：当前环境装了带 GUI 的 opencv-python。在无 OpenGL 的服务器上请执行：
+If you see ImportError: libGL.so.1, the environment likely has GUI opencv-python installed.
+On headless servers run:
   pip uninstall opencv-python opencv-contrib-python -y
   pip install opencv-python-headless
-或系统包：Ubuntu/Debian  apt install -y libgl1
-（本仓库 environment.yaml 已改为 opencv-python-headless，新建环境可直接用。）
+Or install system libGL (e.g. Ubuntu/Debian: apt install -y libgl1).
+This repo's environment.yaml uses opencv-python-headless for new envs.
 """
 import os
 import sys
+
+# Repo root (FoundIR/): needed when launched as train/train.py (sys.path[0] is train/, not root).
+_REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir))
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
 import argparse
 from src.model import (ResidualDiffusion, Trainer, Unet, UnetRes, set_seed)
 from data.combined_dataset import CombinedDataset
@@ -14,21 +21,21 @@ from data.combined_dataset import CombinedDataset
 
 def parsr_args():
     parser = argparse.ArgumentParser()
-    # 可选位置参数：兼容旧用法 `python train.py 10`；与 `train.py --meta ...` / torchrun 不冲突
+    # Optional positional N: legacy `python train.py 10`; compatible with --meta / torchrun
     parser.add_argument(
         "sampling_timesteps",
         nargs="?",
         type=int,
         default=10,
         metavar="N",
-        help="扩散步采样数（可选位置参数，默认 10）；勿与 --sampling-timesteps 同时使用两个不同值",
+        help="Diffusion sampling steps (optional positional, default 10); do not set both N and --sampling-timesteps",
     )
     parser.add_argument(
         "--sampling-timesteps",
         type=int,
         default=None,
         dest="sampling_timesteps_kw",
-        help="与位置参数 N 二选一；便于 torchrun train.py --sampling-timesteps 20 --meta ...",
+        help="Alternative to positional N; e.g. torchrun train.py --sampling-timesteps 20 --meta ...",
     )
     parser.add_argument("--dataroot", type=str, default='./MillionIRData/Train')
     parser.add_argument("--phase", type=str, default='train')
@@ -37,15 +44,15 @@ def parsr_args():
         "--batch_size",
         type=int,
         default=80,
-        help="DataLoader 的 batch：在 Trainer 默认 split_batches=True 时为「全局 batch」"
-        "（所有 GPU 合计每步样本数），每张卡约为 batch_size / GPU 数，须能整除",
+        help="DataLoader batch size; with split_batches=True this is the global batch "
+        "(total samples per step across GPUs); per-GPU batch is batch_size / num_gpus and must divide evenly",
     )
     parser.add_argument(
         "--train-num-steps",
         type=int,
         default=2000000,
         metavar="STEPS",
-        help="总训练步数；all training 常用 2000000（也可用环境/脚本覆盖）",
+        help="Total training steps; full training often uses 2000000 (override via env/script)",
     )
     parser.add_argument('--load_size', type=int, default=268, help='scale images to this size') #572,268
     parser.add_argument('--crop_size', type=int, default=256, help='then crop to this size')
@@ -56,8 +63,8 @@ def parsr_args():
         "--meta",
         type=str,
         default='./MillionIRData_train_meta_info.txt',
-        help='配对列表：FoundIR 原格式 txt（每行 "GT相对路径, LQ相对路径"，相对 --dataroot）；'
-        '或 .jsonl（每行 {"gt":"绝对路径","lq":"绝对路径"}，与 dataroot 无关）',
+        help='Pair list: FoundIR txt (each line "GT_rel, LQ_rel" under --dataroot) or '
+        '.jsonl (each line {"gt":"abs_path","lq":"abs_path"}, dataroot ignored)',
     )
     parser.add_argument("--bsize", type=int, default=2)
     opt = parser.parse_args()
@@ -65,8 +72,8 @@ def parsr_args():
         opt.sampling_timesteps = opt.sampling_timesteps_kw
     return opt
 
-# 勿覆盖启动脚本/命令行已设置的 CUDA_VISIBLE_DEVICES（例如 train.sh 里只暴露 0,1）；
-# 否则 nvidia-smi 上易出现「多卡空转、只有部分卡在用」的错觉。
+# Do not override CUDA_VISIBLE_DEVICES set by train.sh / the shell (e.g. only GPUs 0,1).
+# Otherwise nvidia-smi may show idle GPUs while training uses a subset.
 
 sys.stdout.flush()
 set_seed(10)
@@ -88,7 +95,7 @@ dataset = CombinedDataset(opt, image_size, augment_flip=True, equalizeHist=True,
 num_unet = 1
 objective = 'pred_res'
 test_res_or_noise = "res"
-train_num_steps = opt.train_num_steps  # 默认 500000；all training 示例：--train-num-steps 2000000
+train_num_steps = opt.train_num_steps  # default 2M via argparse; was 500k in older scripts
 sum_scale = 0.01
 delta_end = 1.4e-3
 

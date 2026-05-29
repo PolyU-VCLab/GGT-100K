@@ -23,7 +23,7 @@ def _sanitize_for_folder(name):
 @MODEL_REGISTRY.register()
 class RestormerModel(SRModel):
     def get_optimizer(self, optim_type, params, lr, **kwargs):
-        """BasicSR BaseModel 仅支持少数优化器；yml 里常用 AdamW，在此补齐。"""
+        """Extend BasicSR BaseModel optimizers; configs often use AdamW."""
         if optim_type == 'Adam':
             optimizer = torch.optim.Adam(params, lr, **kwargs)
         elif optim_type == 'AdamW':

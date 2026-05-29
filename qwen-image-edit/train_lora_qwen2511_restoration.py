@@ -116,6 +116,34 @@ class TrainConfig:
 
 _PATH_KEYS = frozenset({"pretrained_model_path", "data_jsonl", "output_dir", "test_data_jsonl"})
 _SPATIAL_ALIGNMENTS = frozenset({"official", "hybrid_512", "hybrid_512_random_crop"})
+# Relative paths in YAML are resolved against this repo root, not /tmp when train.sh uses a temp config.
+_REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
+# Minimal shard check: repo clone may ship configs/index only without weight files.
+_PRETRAINED_MARKERS = (
+    "text_encoder/model-00001-of-00004.safetensors",
+    "transformer/diffusion_pytorch_model-00001-of-00005.safetensors",
+    "vae/diffusion_pytorch_model.safetensors",
+)
+
+
+def validate_pretrained_model_dir(model_dir: str) -> None:
+    """Fail fast when Qwen-Image-Edit-2511 weights are missing (common with metadata-only checkouts)."""
+    root = os.path.abspath(os.path.expanduser(model_dir))
+    if not os.path.isdir(root):
+        raise FileNotFoundError(
+            f"pretrained_model_path is not a directory: {root}\n"
+            "Download Qwen/Qwen-Image-Edit-2511 (Hugging Face / ModelScope) or pass --qwen-pretrained-model."
+        )
+    missing = [rel for rel in _PRETRAINED_MARKERS if not os.path.isfile(os.path.join(root, rel))]
+    if missing:
+        raise FileNotFoundError(
+            "Incomplete Qwen-Image-Edit-2511 weights under:\n"
+            f"  {root}\n"
+            "Missing:\n"
+            + "".join(f"  - {m}\n" for m in missing)
+            + "The GGT-100K tree may only include config/index files. "
+            "Place full weights here or set pretrained_model_path / --qwen-pretrained-model."
+        )
 
 
 def load_train_config(config_path: Optional[str]) -> TrainConfig:
@@ -134,13 +162,17 @@ def load_train_config(config_path: Optional[str]) -> TrainConfig:
         if key == "lora_target_modules" and isinstance(val, list):
             val = tuple(val)
         if key in _PATH_KEYS and isinstance(val, str) and val and not os.path.isabs(val):
-            val = os.path.normpath(os.path.join(base_dir, val))
+            if key in ("pretrained_model_path", "test_data_jsonl"):
+                val = os.path.normpath(os.path.join(_REPO_ROOT, val))
+            else:
+                val = os.path.normpath(os.path.join(base_dir, val))
         kwargs[key] = val
     cfg = replace(TrainConfig(), **kwargs)
     if cfg.spatial_alignment not in _SPATIAL_ALIGNMENTS:
         raise ValueError(
             f"spatial_alignment must be one of {sorted(_SPATIAL_ALIGNMENTS)}, got {cfg.spatial_alignment!r}"
         )
+    validate_pretrained_model_dir(cfg.pretrained_model_path)
     return cfg
 
 

@@ -31,6 +31,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Sequence
 
+
+from ram_bootstrap import ensure_ram_on_path
+
+ensure_ram_on_path()
+
 import torch
 import torch.distributed as dist
 import torch.multiprocessing as mp

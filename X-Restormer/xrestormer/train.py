@@ -1,14 +1,14 @@
 # flake8: noqa
 import os
 
-# 必须在 import torch/tf/tensorboard 之前：彻底禁止 wandb（含 sync_tensorboard 子进程）
+# Disable wandb before importing torch/tensorboard (avoids sync_tensorboard subprocess issues)
 os.environ.setdefault("WANDB_DISABLED", "true")
 os.environ.setdefault("WANDB_MODE", "disabled")
 
 import os.path as osp
 import sys
 
-# 保证可直接运行本文件时能找到包：仓库根目录 = 本文件所在 xrestormer/ 的上一级
+# Repo root on sys.path when running this file directly (parent of xrestormer/)
 _REPO_ROOT = osp.abspath(osp.join(osp.dirname(osp.abspath(__file__)), osp.pardir))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
@@ -25,7 +25,7 @@ from basicsr.train import train_pipeline
 
 
 def _normalize_distrib_argv() -> None:
-    """torch.distributed.launch 传入 --local-rank=，BasicSR 参数名为 --local_rank。"""
+    """Map torch.distributed.launch --local-rank= to BasicSR --local_rank."""
     if len(sys.argv) <= 1:
         return
     out = [sys.argv[0]]

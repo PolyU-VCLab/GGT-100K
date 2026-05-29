@@ -19,7 +19,7 @@ from basicsr.utils.options import copy_opt_file, dict2str, parse_options
 
 # os.environ['CUDA_VISIBLE_DEVICES'] = '5'
 
-def mkdir_and_rename(path): #创建对应的实验的文件夹
+def mkdir_and_rename(path):  # create experiment folder
     """mkdirs. If path exists, rename it with timestamp and create a new one.
 
     Args:
@@ -33,7 +33,7 @@ def mkdir_and_rename(path): #创建对应的实验的文件夹
     os.makedirs(path, exist_ok=True)
 
 
-def init_tb_loggers(opt): #初始化logger函数
+def init_tb_loggers(opt):  # init tensorboard / wandb loggers
     # initialize wandb logger before tensorboard logger to allow proper sync
     if (opt['logger'].get('wandb') is not None) and (opt['logger']['wandb'].get('project')
                                                      is not None) and ('debug' not in opt['name']):
@@ -45,14 +45,14 @@ def init_tb_loggers(opt): #初始化logger函数
     return tb_logger
 
 
-def create_train_val_dataloader(opt, logger): #创建训练和测试的dataloader
+def create_train_val_dataloader(opt, logger):  # build train/val dataloaders
     # create train and val dataloaders
     train_loader, val_loader = None, None
     for phase, dataset_opt in opt['datasets'].items():
         if phase == 'train':
-            #设置扩大训练数据的参数
+            # dataset enlarge ratio for EnlargedSampler
             dataset_enlarge_ratio = dataset_opt.get('dataset_enlarge_ratio', 1)
-            # 创建训练数据的dataset和dataloader
+            # train dataset and dataloader
             train_set = create_dataset(dataset_opt)
             train_sampler = EnlargedSampler(train_set, opt['world_size'],
                                             opt['rank'], dataset_enlarge_ratio)
@@ -63,7 +63,7 @@ def create_train_val_dataloader(opt, logger): #创建训练和测试的dataloade
                 dist=opt['dist'],
                 sampler=train_sampler,
                 seed=opt['manual_seed'])
-            #计算遍历所有训练数据的迭代数
+            # iters per epoch
             num_iter_per_epoch = math.ceil(
                 len(train_set) * dataset_enlarge_ratio /
                 (dataset_opt['batch_size_per_gpu'] * opt['world_size']))
@@ -79,7 +79,7 @@ def create_train_val_dataloader(opt, logger): #创建训练和测试的dataloade
                 f'\n\tTotal epochs: {total_epochs}; iters: {total_iters}.')
 
         elif phase == 'val':
-            #创建测试数据的dataset和dataloader
+            # val dataset and dataloader
             val_set = create_dataset(dataset_opt)
             val_loader = create_dataloader(
                 val_set,
@@ -96,9 +96,9 @@ def create_train_val_dataloader(opt, logger): #创建训练和测试的dataloade
 
     return train_loader, train_sampler, val_loader, total_epochs, total_iters
 
-def load_resume_state(opt): #读取训练断点状态
+def load_resume_state(opt):  # load resume checkpoint state
     resume_state_path = None
-    #判断是否自动断点续训
+    # auto-resume from latest state in experiments/<name>/training_states
     if opt['auto_resume']:
         state_path = osp.join('experiments', opt['name'], 'training_states')
         if osp.isdir(state_path):
@@ -120,41 +120,41 @@ def load_resume_state(opt): #读取训练断点状态
     return resume_state
 
 
-def train_pipeline(root_path): #训练的主要流程函数
+def train_pipeline(root_path):  # main training pipeline
     # parse options, set distributed setting, set ramdom seed
-    # 获取外部参数
+    # parse CLI / yaml options
     opt, args = parse_options(root_path, is_train=True)
     opt['root_path'] = root_path
 
     torch.backends.cudnn.benchmark = True
     # torch.backends.cudnn.deterministic = True
 
-    # 如果需要则读取断点状态
+    # resume if requested
     resume_state = load_resume_state(opt)
-    # 给实验创建文件夹
+    # create experiment directories
     if resume_state is None:
         make_exp_dirs(opt)
         if opt['logger'].get('use_tb_logger') and 'debug' not in opt['name'] and opt['rank'] == 0:
             os.makedirs(osp.join(opt['root_path'], 'tb_logger_archived'), exist_ok=True)
             mkdir_and_rename(osp.join(opt['root_path'], 'tb_logger', opt['name']))
 
-    # 将外部配置文件复制到实验文件夹中保存
+    # copy option file into experiment root
     copy_opt_file(args.opt, opt['path']['experiments_root'])
 
     # WARNING: should not use get_root_logger in the above codes, including the called functions
-    # 初始化logger
+    # init file logger
     log_file = osp.join(opt['path']['log'], f"train_{opt['name']}_{get_time_str()}.log")
     logger = get_root_logger(logger_name='basicsr', log_level=logging.INFO, log_file=log_file)
     logger.info(get_env_info())
     logger.info(dict2str(opt))
-    # 初始化wandb和tb logger两种logger方式
+    # init wandb / tensorboard
     tb_logger = init_tb_loggers(opt)
 
-    # 创建训练和验证数据集的dataloader
+    # train / val dataloaders
     result = create_train_val_dataloader(opt, logger)
     train_loader, train_sampler, val_loaders, total_epochs, total_iters = result
 
-    # 创建模型
+    # build model
     model = build_model(opt)
     if resume_state:  # resume training
         model.resume_training(resume_state)  # handle optimizers and schedulers
@@ -172,10 +172,10 @@ def train_pipeline(root_path): #训练的主要流程函数
         # start_epoch = resume_state['epoch']
         # current_iter = resume_state['iter']
 
-    # 创建logger信息
+    # message logger (console + tb)
     msg_logger = MessageLogger(opt, current_iter, tb_logger)
 
-    # 读取dataloader中的数据
+    # prefetch train batches
     prefetch_mode = opt['datasets']['train'].get('prefetch_mode')
     if prefetch_mode is None or prefetch_mode == 'cpu':
         prefetcher = CPUPrefetcher(train_loader)
@@ -187,7 +187,7 @@ def train_pipeline(root_path): #训练的主要流程函数
     else:
         raise ValueError(f'Wrong prefetch_mode {prefetch_mode}.' "Supported ones are: None, 'cuda', 'cpu'.")
 
-    # 开始进行训练
+    # training loop
     logger.info(f'Start training from epoch: {start_epoch}, iter: {current_iter}')
     data_timer, iter_timer = AvgTimer(), AvgTimer()
     start_time = time.time()
@@ -207,17 +207,16 @@ def train_pipeline(root_path): #训练的主要流程函数
                 break
             # print('total_iters', total_iters)
             # print('current_iter', current_iter)
-            # 更新模型的学习率
+            # update learning rate
             model.update_learning_rate(current_iter, warmup_iter=opt['train'].get('warmup_iter', -1))
-            # 进行训练
+            # forward + backward
             model.feed_data(train_data)
             model.optimize_parameters(current_iter)
             iter_timer.record()
             if current_iter == 1:
-                # 重置msg_logger中的开始时间以获得更准确的eta_time
-                # 不在恢复模式下工作
+                # reset msg_logger start time for better ETA (not used when resuming)
                 msg_logger.reset_start_time()
-            # 记录每一轮的训练信息
+            # log training stats
             if current_iter % opt['logger']['print_freq'] == 0:
                 log_vars = {'epoch': epoch, 'iter': current_iter}
                 log_vars.update({'lrs': model.get_current_learning_rate()})
@@ -225,14 +224,14 @@ def train_pipeline(root_path): #训练的主要流程函数
                 log_vars.update(model.get_current_log())
                 msg_logger(log_vars)
 
-            # 存储验证过程中生成的图像
+            # log visuals to tensorboard
             if current_iter % (opt['logger']['show_tf_imgs_freq']) == 0:
                 visual_imgs = model.get_current_visuals()
                 if tb_logger:
                     for k, v in visual_imgs.items():
                         tb_logger.add_images(f'ckpt_imgs/{k}', v.clamp(0, 1), current_iter)
 
-            # 保存模型和训练状态
+            # save checkpoint
             if current_iter % opt['logger']['save_checkpoint_freq'] == 0:
                 logger.info('Saving models and training states.')
                 model.save(epoch, current_iter)
@@ -241,7 +240,7 @@ def train_pipeline(root_path): #训练的主要流程函数
                 logger.info('Saving models and training states.')
                 model.save(epoch, current_iter)
 
-            # 进行模型验证
+            # validation
             if opt.get('val') is not None and (current_iter % opt['val']['val_freq'] == 0):
                 if len(val_loaders) > 1:
                     logger.warning('Multiple validation datasets are *only* supported by SRModel.')

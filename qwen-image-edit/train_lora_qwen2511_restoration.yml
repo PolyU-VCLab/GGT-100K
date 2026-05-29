@@ -6,7 +6,7 @@ data_jsonl:  /home/notebook/data/group/zjx/project/RealLQ/baseline_training_data
 output_dir: lora_out_lr5e-4_2511_restoration_baseline_a800-2
 
 max_train_steps: 2000000
-train_batch_size: 8
+train_batch_size: 1
 num_workers: 8
 seed: 42
 # official: 384² cond + 1024² VAE/output (same as upstream). hybrid_512: 384² cond, VAE at image_size.
@@ -35,19 +35,18 @@ max_sequence_length: 512
 mixed_precision: bf16
 
 save_every_steps: 500
-save_step_one: true
-first_step_eval_max_samples: 4
-eval_every_steps: 500
+save_step_one: false
+# Training-time eval disabled by default (set eval_every_steps > 0 to enable).
+first_step_eval_max_samples: 0
+eval_every_steps: 0
 eval_num_samples: 10
 eval_inference_steps: 10
 eval_true_args_scale: 4.0
 eval_guidance_scale: 1.0
 
-# 测试集 eval：在 testdata 目录下放与训练 data_jsonl 相同格式的 JSONL（每行 JSON 含 lq、gt、prompt）。
-# 默认读取仓库内 testdata/pairs.jsonl；若文件名不同，在下方取消注释并设置 test_data_jsonl，例如 testdata/your_test.jsonl
-# （相对路径相对于本 YAML 所在目录）。结果写在 eval_step_*/testdata/。文件不存在则跳过测试 eval。torchrun 时样本按卡分片。
-# Extra eval: same schema as data_jsonl. Default path is testdata/pairs.jsonl; override with test_data_jsonl if needed.
-test_data_jsonl: testdata/pairs.jsonl
+# Optional extra eval JSONL (relative to qwen-image-edit/). Uncomment to enable with eval_every_steps.
+# test_data_jsonl: testdata/pairs.jsonl
+test_data_jsonl: ""
 # eval_test_num_samples: null  # null = all rows; int = cap
 
 gradient_checkpointing: true

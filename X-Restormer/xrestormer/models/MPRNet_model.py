@@ -114,7 +114,7 @@ class MPRNetModel(SRModel):
     #     net.load_state_dict(load_net, strict=strict)
 
     def nondist_validation(self, dataloader, current_iter, tb_logger, save_img):
-        """按 sample_type 存图，避免平铺到一个目录。"""
+        """Save images under subfolders by sample_type."""
         dataset_name = dataloader.dataset.opt['name']
         with_metrics = self.opt['val'].get('metrics') is not None
         use_pbar = self.opt['val'].get('pbar', False)

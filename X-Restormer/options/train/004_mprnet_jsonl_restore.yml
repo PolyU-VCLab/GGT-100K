@@ -1,0 +1,124 @@
+# general settings
+name: 004_mprnet_jsonl_restore
+model_type: MPRNetModel
+scale: 1
+num_gpu: 2
+manual_seed: 123
+padding_size: 64
+
+# dataset and data loader settings
+datasets:
+  train:
+    name: JsonlTrain
+    type: JsonlPairedImageDataset
+    jsonl_file: /path/to/train_pairs.jsonl
+    dataroot_gt: .
+    dataroot_lq: .
+    filename_tmpl: '{}'
+    io_backend:
+      type: disk
+
+    use_hflip: true
+    use_rot: true
+
+    # data loader
+    use_shuffle: true
+    num_worker_per_gpu: 4
+    batch_size_per_gpu: 8
+    dataset_enlarge_ratio: 1
+    prefetch_mode: ~
+    pin_memory: false
+
+    gt_size: 128
+
+  # Optional validation — uncomment val_1 and the val: block below when val JSONL is ready.
+  # val_1:
+  #   name: JsonlVal
+  #   type: JsonlPairedImageDataset
+  #   jsonl_file: /path/to/val_pairs.jsonl
+  #   dataroot_gt: .
+  #   dataroot_lq: .
+  #   io_backend:
+  #     type: disk
+
+
+# network structures
+network_g:
+  type: MPRNet # all hyper-parameters are default in the original version
+  in_c: 3
+  out_c: 3
+  n_feat: 58
+  scale_unetfeats: 48
+  scale_orsnetfeats: 32
+  num_cab: 8
+  kernel_size: 3
+  reduction: 4
+  bias: false
+  scale: 1
+# path
+path:
+  pretrain_network_g: ~
+  strict_load_g: false
+  resume_state: ~
+
+# training settings
+train:
+  optim_g:
+    type: AdamW
+    lr: !!float 3e-4
+    betas: [0.9, 0.99]
+
+  scheduler:
+    type: CosineAnnealingRestartCyclicLR
+    periods: [92000, 208000]
+    restart_weights: [1,1]
+    eta_mins: [0.0003,0.000001]
+
+  mixing_augs:
+    mixup: false
+    mixup_beta: 1.2
+    use_identity: true
+
+  total_iter: 300000
+  warmup_iter: -1  # no warm up
+
+  # losses
+  pixel_opt:
+    type: L1Loss
+    loss_weight: 1.0
+    reduction: mean
+
+# validation settings (uncomment together with datasets.val_1 above)
+# val:
+#   val_freq: !!float 5e3
+#   save_img: true
+#   pbar: false
+#
+#   metrics:
+#     psnr:
+#       type: calculate_psnr
+#       crop_border: 0
+#       test_y_channel: false
+#       better: higher
+#     # ssim:
+#     #   type: calculate_ssim
+#     #   crop_border: 0
+#     #   test_y_channel: false
+#     #   better: higher
+
+# logging settings
+logger:
+  print_freq: 100
+  save_checkpoint_freq: !!float 5e3
+  use_tb_logger: true
+  wandb:
+    # project: ~
+    # resume_id: ~
+    project: backbone
+    resume_id:
+    entity: xpixel-ntire2022
+
+# dist training settings
+dist_params:
+  backend: nccl
+  port: 29500

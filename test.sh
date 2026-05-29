@@ -30,7 +30,8 @@ Qwen-Image-Edit extra args:
   --base-model <path>      Base model directory for Qwen-Image-Edit-2511 (required for qwen-image-edit)
 
 Flux-ControlNet extra args:
-  --flux-pretrained-model <path>   Base FLUX.1-dev directory (required for flux-controlnet)
+  --flux-pretrained-model <path>   Base FLUX.1-dev directory (auto-detected if omitted)
+  --flux-ram-path <path>           RAM checkpoint .pth (auto-detected if omitted; code is bundled under flux-controlnet/ram/)
 
 DA-CLIP UIR extra args (directory-pair input):
   --lq-dir <path>          LQ directory
@@ -55,6 +56,7 @@ GPUS=""
 RESULTS_DIR=""
 BASE_MODEL=""
 FLUX_PRETRAINED_MODEL=""
+FLUX_RAM_PATH=""
 
 # daclip-only
 LQ_DIR=""
@@ -71,6 +73,7 @@ while [[ $# -gt 0 ]]; do
     --results-dir) RESULTS_DIR="${2:-}"; shift 2 ;;
     --base-model) BASE_MODEL="${2:-}"; shift 2 ;;
     --flux-pretrained-model|--pretrained-model) FLUX_PRETRAINED_MODEL="${2:-}"; shift 2 ;;
+    --flux-ram-path) FLUX_RAM_PATH="${2:-}"; shift 2 ;;
     --lq-dir) LQ_DIR="${2:-}"; shift 2 ;;
     --gt-dir) GT_DIR="${2:-}"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
@@ -131,12 +134,43 @@ txt = Path(src).read_text(encoding="utf-8", errors="ignore")
 jsonl_abs = str(Path(jsonl_file).expanduser().resolve())
 ckpt_abs = str(Path(ckpt).expanduser().resolve())
 
-txt = re.sub(r'^(\\s*jsonl_file:)\\s*.*$', r'\\1 ' + jsonl_abs, txt, flags=re.MULTILINE)
-txt = re.sub(r'^(\\s*pretrain_network_g:)\\s*.*$', r'\\1 ' + ckpt_abs, txt, flags=re.MULTILINE)
+txt = re.sub(r'^(\s*jsonl_file:)\s*.*$', r'\1 ' + jsonl_abs, txt, flags=re.MULTILINE)
+txt = re.sub(r'^(\s*pretrain_network_g:)\s*.*$', r'\1 ' + ckpt_abs, txt, flags=re.MULTILINE)
 
 Path(dst).write_text(txt, encoding="utf-8")
 PY
   echo "${out_yml}"
+}
+
+resolve_flux_pretrained() {
+  if [[ -n "${FLUX_PRETRAINED_MODEL}" ]]; then
+    echo "$(cd "$(dirname "${FLUX_PRETRAINED_MODEL}")" && pwd)/$(basename "${FLUX_PRETRAINED_MODEL}")"
+    return 0
+  fi
+  local cand
+  for cand in \
+    "/home/notebook/data/group/zzq/LowLevelLLM/models/diffusion_models/FLUX.1-dev" \
+    "${ROOT_DIR}/../Edit_model/FLUX.2-dev"
+  do
+    if [[ -f "${cand}/model_index.json" ]] && [[ -d "${cand}/transformer" ]]; then
+      echo "$(cd "$(dirname "${cand}")" && pwd)/$(basename "${cand}")"
+      return 0
+    fi
+  done
+  echo "/home/notebook/data/group/zzq/LowLevelLLM/models/diffusion_models/FLUX.1-dev"
+}
+
+resolve_flux_ram() {
+  if [[ -n "${FLUX_RAM_PATH}" ]]; then
+    echo "$(cd "$(dirname "${FLUX_RAM_PATH}")" && pwd)/$(basename "${FLUX_RAM_PATH}")"
+    return 0
+  fi
+  local cand="/home/notebook/data/group/wry/diffusers_srdpo/preset/models/ram_swin_large_14m.pth"
+  if [[ -f "${cand}" ]]; then
+    echo "${cand}"
+    return 0
+  fi
+  echo ""
 }
 
 infer_nproc() {
@@ -159,16 +193,35 @@ except Exception:
 PY
 }
 
+resolve_qwen_pretrained() {
+  local repo="$1"
+  if [[ -n "${BASE_MODEL}" ]]; then
+    echo "$(cd "$(dirname "${BASE_MODEL}")" && pwd)/$(basename "${BASE_MODEL}")"
+    return 0
+  fi
+  local cand
+  for cand in \
+    "${repo}/Qwen-Image-Edit-2511" \
+    "${ROOT_DIR}/../Edit_model/Qwen/Qwen-Image-Edit-2511"
+  do
+    if [[ -f "${cand}/text_encoder/model-00001-of-00004.safetensors" ]]; then
+      echo "$(cd "$(dirname "${cand}")" && pwd)/$(basename "${cand}")"
+      return 0
+    fi
+  done
+  echo ""
+}
+
 case "${METHOD}" in
   xrestormer|nafnet|promptir|mprnet|swinir)
     ensure_file "${TEST_JSONL}"
     ensure_file "${CKPT}"
     case "${METHOD}" in
-      xrestormer) CFG_REL="options/test/006_xrestormer_jsonl_restore.yml" ;;
-      nafnet)     CFG_REL="options/test/007_nafnet_jsonl_restore.yml" ;;
-      promptir)   CFG_REL="options/test/008_promptir_jsonl_restore.yml" ;;
-      swinir)     CFG_REL="options/test/013_swinir_jsonl_restore.yml" ;;
-      mprnet)     CFG_REL="options/test/012_mprnet_jsonl_restore.yml" ;;
+      xrestormer) CFG_REL="options/test/001_xrestormer_jsonl_restore.yml" ;;
+      nafnet)     CFG_REL="options/test/002_nafnet_jsonl_restore.yml" ;;
+      promptir)   CFG_REL="options/test/003_promptir_jsonl_restore.yml" ;;
+      mprnet)     CFG_REL="options/test/004_mprnet_jsonl_restore.yml" ;;
+      swinir)     CFG_REL="options/test/005_swinir_jsonl_restore.yml" ;;
       *) echo "[test.sh] Error: unknown BasicSR method: ${METHOD}" >&2; exit 2 ;;
     esac
 
@@ -237,10 +290,10 @@ txt = Path(src).read_text(encoding="utf-8", errors="ignore")
 def set_key(pattern, value, s):
     return re.sub(pattern, value, s, flags=re.MULTILINE)
 
-txt = set_key(r'^(\\s*dataroot_GT:)\\s*.*$', r'\\1 ' + str(Path(gt_dir).expanduser().resolve()), txt)
-txt = set_key(r'^(\\s*dataroot_LQ:)\\s*.*$', r'\\1 ' + str(Path(lq_dir).expanduser().resolve()), txt)
+txt = set_key(r'^(\s*dataroot_GT:)\s*.*$', r'\1 ' + str(Path(gt_dir).expanduser().resolve()), txt)
+txt = set_key(r'^(\s*dataroot_LQ:)\s*.*$', r'\1 ' + str(Path(lq_dir).expanduser().resolve()), txt)
 if ckpt:
-    txt = set_key(r'^(\\s*pretrain_model_G:)\\s*.*$', r'\\1 ' + str(Path(ckpt).expanduser().resolve()), txt)
+    txt = set_key(r'^(\s*pretrain_model_G:)\s*.*$', r'\1 ' + str(Path(ckpt).expanduser().resolve()), txt)
 
 Path(dst).write_text(txt, encoding="utf-8")
 PY
@@ -252,15 +305,13 @@ PY
   qwen-image-edit)
     ensure_file "${TEST_JSONL}"
     ensure_file "${CKPT}"
-    if [[ -z "${BASE_MODEL}" ]]; then
-      echo "[test.sh] Error: qwen-image-edit requires --base-model (Qwen-Image-Edit-2511 directory)." >&2
-      exit 2
-    fi
-    if [[ ! -d "${BASE_MODEL}" ]]; then
-      echo "[test.sh] Error: --base-model must be a directory: ${BASE_MODEL}" >&2
-      exit 2
-    fi
     REPO="${ROOT_DIR}/qwen-image-edit"
+    BASE_MODEL="$(resolve_qwen_pretrained "${REPO}")"
+    if [[ -z "${BASE_MODEL}" ]] || [[ ! -f "${BASE_MODEL}/text_encoder/model-00001-of-00004.safetensors" ]]; then
+      echo "[test.sh] Error: Qwen-Image-Edit-2511 weights not found. Pass --base-model or install full weights." >&2
+      exit 2
+    fi
+    echo "[test.sh] qwen base model: ${BASE_MODEL}"
     cd "${REPO}"
     out="${RESULTS_DIR:-${REPO}/test_results}"
     mkdir -p "${out}"
@@ -270,16 +321,31 @@ PY
   flux-controlnet)
     ensure_file "${TEST_JSONL}"
     ensure_file "${CKPT}"
-    if [[ -z "${FLUX_PRETRAINED_MODEL}" ]]; then
-      echo "[test.sh] Error: flux-controlnet requires --flux-pretrained-model (path to FLUX.1-dev base model)." >&2
+    FLUX_PRETRAINED="$(resolve_flux_pretrained)"
+    if [[ ! -f "${FLUX_PRETRAINED}/model_index.json" ]]; then
+      echo "[test.sh] Error: FLUX.1-dev not found under: ${FLUX_PRETRAINED}" >&2
+      exit 2
+    fi
+    FLUX_RAM="$(resolve_flux_ram)"
+    if [[ -z "${FLUX_RAM}" ]] || [[ ! -f "${FLUX_RAM}" ]]; then
+      echo "[test.sh] Error: RAM checkpoint not found; pass --flux-ram-path" >&2
       exit 2
     fi
     REPO="${ROOT_DIR}/flux-controlnet"
     cd "${REPO}"
+    echo "[test.sh] flux pretrained: ${FLUX_PRETRAINED}"
+    echo "[test.sh] flux ram checkpoint: ${FLUX_RAM}"
+    echo "[test.sh] flux ram code: ${REPO}/ram/ (bundled)"
     out="${RESULTS_DIR:-${REPO}/test_results}"
     mkdir -p "${out}"
     nproc="$(infer_nproc)"
-    accelerate launch --num_processes "${nproc}" test_controlnet_flux_ir.py --manifest "${TEST_JSONL}" --checkpoint "${CKPT}" --pretrained_model_name_or_path "${FLUX_PRETRAINED_MODEL}" --output_dir "${out}" "${EXTRA_ARGS[@]}"
+    accelerate launch --num_processes "${nproc}" test_controlnet_flux_ir.py \
+      --manifest "${TEST_JSONL}" \
+      --checkpoint "${CKPT}" \
+      --pretrained_model_name_or_path "${FLUX_PRETRAINED}" \
+      --ram_path "${FLUX_RAM}" \
+      --output_dir "${out}" \
+      "${EXTRA_ARGS[@]}"
     ;;
 
   *)

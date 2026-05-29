@@ -9,13 +9,13 @@ from basicsr.utils.options import dict2str, parse_options
 
 
 def test_pipeline(root_path):
-    # 解析外部参数，设置分布式设置，设置随机种子
+    # parse options, distributed setup, random seed
     opt, _ = parse_options(root_path, is_train=False)
 
     torch.backends.cudnn.benchmark = True
     # torch.backends.cudnn.deterministic = True
 
-    # 创建文件夹并且初始化logger
+    # create dirs and init logger
     # print(opt)
     make_exp_dirs(opt)
     log_file = osp.join(opt['path']['log'], f"test_{opt['name']}_{get_time_str()}.log")
@@ -23,7 +23,7 @@ def test_pipeline(root_path):
     logger.info(get_env_info())
     logger.info(dict2str(opt))
 
-    # 创建测试dataset和dataloader
+    # test dataset and dataloader
     test_loaders = []
     for _, dataset_opt in sorted(opt['datasets'].items()):
         test_set = build_dataset(dataset_opt)
@@ -32,7 +32,7 @@ def test_pipeline(root_path):
         logger.info(f"Number of test images in {dataset_opt['name']}: {len(test_set)}")
         test_loaders.append(test_loader)
 
-    # 创建模型
+    # build model
     model = build_model(opt)
 
     for test_loader in test_loaders:

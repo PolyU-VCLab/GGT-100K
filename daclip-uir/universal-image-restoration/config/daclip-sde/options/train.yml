@@ -28,17 +28,18 @@ datasets:
 
     use_shuffle: true
     n_workers: 2  # per GPU
-    batch_size: 16 # 总 16 本来是单卡16 现在8卡 16
+    batch_size: 16  # global batch 16 (not per-GPU)
     patch_size: 256
     use_flip: true
     use_rot: true
     color: RGB
-  val:
-    name: Val_Dataset
-    mode: MD_jsonl
-    jsonl_path: /path/to/val_pairs.jsonl
-    default_type: mixed
-    color: RGB
+  # Optional validation — uncomment when val JSONL is ready (also set train.val_freq).
+  # val:
+  #   name: Val_Dataset
+  #   mode: MD_jsonl
+  #   jsonl_path: /path/to/val_pairs.jsonl
+  #   default_type: mixed
+  #   color: RGB
 
 
 #### network structures
@@ -79,7 +80,7 @@ train:
   weight: 1.0
 
   manual_seed: 0
-  val_freq: !!float 50000
+  # val_freq: !!float 50000  # uncomment together with datasets.val above
 
 #### logger
 logger:

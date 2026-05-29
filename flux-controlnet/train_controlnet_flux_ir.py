@@ -26,8 +26,10 @@ import sys
 from contextlib import nullcontext
 from pathlib import Path
 
-# _src_dir = str(Path(__file__).resolve().parents[2] / "src")
-# sys.path[:] = [p for p in sys.path if not p.startswith(_src_dir)]
+
+from ram_bootstrap import ensure_ram_on_path
+
+ensure_ram_on_path()
 
 import accelerate
 import numpy as np
@@ -83,9 +85,10 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 
 TRAIN_DATA_ALIASES = {}
 
-# Default paths are left empty for open-source release.
+# Validation JSONL and RAM/FLUX checkpoints are passed via CLI (train.sh resolves cluster defaults).
 DEFAULT_VALIDATION_JSONL = None
 DEFAULT_RAM_PATH = None
+DEFAULT_PRETRAINED_MODEL = "/home/notebook/data/group/zzq/LowLevelLLM/models/diffusion_models/FLUX.1-dev"
 
 
 def resize_short_side(image: Image.Image, size: int) -> Image.Image:
@@ -339,8 +342,11 @@ Please adhere to the licensing terms as described [here](https://huggingface.co/
 def parse_args(input_args=None):
     parser = argparse.ArgumentParser(description="Flux ControlNet training script for Image Restoration (IR).")
     parser.add_argument(
-        "--pretrained_model_name_or_path", type=str, default=None, required=True,
-        help="Path to pretrained Flux model.",
+        "--pretrained_model_name_or_path",
+        type=str,
+        default=DEFAULT_PRETRAINED_MODEL,
+        required=False,
+        help="Path to pretrained FLUX.1-dev model directory.",
     )
     parser.add_argument(
         "--pretrained_vae_model_name_or_path", type=str, default=None,
@@ -355,25 +361,25 @@ def parse_args(input_args=None):
     parser.add_argument("--tokenizer_name", type=str, default=None)
     parser.add_argument("--output_dir", type=str, default="controlnet-flux-ir")
     parser.add_argument("--cache_dir", type=str, default=None)
-    parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--resolution", type=int, default=512)
     parser.add_argument("--crops_coords_top_left_h", type=int, default=0)
     parser.add_argument("--crops_coords_top_left_w", type=int, default=0)
-    parser.add_argument("--train_batch_size", type=int, default=4)
+    parser.add_argument("--train_batch_size", type=int, default=2)
     parser.add_argument("--num_train_epochs", type=int, default=1)
-    parser.add_argument("--max_train_steps", type=int, default=None)
-    parser.add_argument("--checkpointing_steps", type=int, default=5000)
+    parser.add_argument("--max_train_steps", type=int, default=200001)
+    parser.add_argument("--checkpointing_steps", type=int, default=10000)
     parser.add_argument("--checkpoints_total_limit", type=int, default=None)
     parser.add_argument("--resume_from_checkpoint", type=str, default=None)
     parser.add_argument("--gradient_accumulation_steps", type=int, default=1)
     parser.add_argument("--gradient_checkpointing", action="store_true")
-    parser.add_argument("--learning_rate", type=float, default=5e-6)
+    parser.add_argument("--learning_rate", type=float, default=5e-5)
     parser.add_argument("--scale_lr", action="store_true", default=False)
     parser.add_argument("--lr_scheduler", type=str, default="constant")
     parser.add_argument("--lr_warmup_steps", type=int, default=500)
     parser.add_argument("--lr_num_cycles", type=int, default=1)
     parser.add_argument("--lr_power", type=float, default=1.0)
-    parser.add_argument("--use_8bit_adam", action="store_true")
+    parser.add_argument("--use_8bit_adam", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--use_adafactor", action="store_true")
     parser.add_argument("--dataloader_num_workers", type=int, default=4)
     parser.add_argument("--adam_beta1", type=float, default=0.9)
@@ -387,7 +393,7 @@ def parse_args(input_args=None):
     parser.add_argument("--logging_dir", type=str, default="logs")
     parser.add_argument("--allow_tf32", action="store_true")
     parser.add_argument("--report_to", type=str, default="tensorboard")
-    parser.add_argument("--mixed_precision", type=str, default=None, choices=["no", "fp16", "bf16"])
+    parser.add_argument("--mixed_precision", type=str, default="bf16", choices=["no", "fp16", "bf16"])
     parser.add_argument("--enable_xformers_memory_efficient_attention", action="store_true")
     parser.add_argument("--enable_npu_flash_attention", action="store_true")
     parser.add_argument("--set_grads_to_none", action="store_true")
@@ -416,9 +422,9 @@ def parse_args(input_args=None):
             "Set to empty string to disable validation."
         ),
     )
-    parser.add_argument("--num_validation_images", type=int, default=1)
+    parser.add_argument("--num_validation_images", type=int, default=2)
     parser.add_argument("--validation_samples_per_type", type=int, default=1)
-    parser.add_argument("--validation_steps", type=int, default=5000)
+    parser.add_argument("--validation_steps", type=int, default=10000)
     parser.add_argument("--validation_save_dir", type=str, default=None)
     parser.add_argument("--no_save_validation_images", action="store_true")
     parser.add_argument("--tracker_project_name", type=str, default="train_controlnet_flux_ir")

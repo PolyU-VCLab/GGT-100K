@@ -23,13 +23,13 @@ class FeMaSRModel(BaseModel):
     def __init__(self, opt):
         super().__init__(opt)
 
-        # 定义网络
+        # build generator network
         self.net_g = build_network(opt['network_g'])
         self.net_g = self.model_to_device(self.net_g)
         self.ssim = SSIM().cuda()
         self.l1 = nn.L1Loss().cuda()
 
-        # 敌营评价指标函数
+        # validation metrics (pyiqa)
         if self.opt['val'].get('metrics') is not None:
             self.metric_funcs = {}
             for _, opt in self.opt['val']['metrics'].items():
@@ -38,7 +38,7 @@ class FeMaSRModel(BaseModel):
                 mopt.pop('better', None)
                 self.metric_funcs[name] = pyiqa.create_metric(name, device=self.device, **mopt)
 
-        # 加载预先训练的HQ ckpt、冻结解码器和码本
+        # load pretrained HQ checkpoint in LQ stage
         self.LQ_stage = self.opt['network_g'].get('LQ_stage', False)
         if self.LQ_stage:
             load_path = self.opt['path'].get('pretrain_network_hq', None)
@@ -60,7 +60,7 @@ class FeMaSRModel(BaseModel):
             #                     p.requires_grad = False
             #                 break
 
-        # 加载预训练模型
+        # load pretrained generator
         load_path = self.opt['path'].get('pretrain_network_g', None)
         # print('#########################################################################',load_path)
         logger = get_root_logger()
@@ -92,7 +92,7 @@ class FeMaSRModel(BaseModel):
 
         # self.net_d.train()
 
-        # 定义损失函数
+        # loss functions
         if train_opt.get('pixel_opt'):
             self.cri_pix = build_loss(train_opt['pixel_opt']).to(self.device)
         else:
@@ -128,7 +128,7 @@ class FeMaSRModel(BaseModel):
                 logger = get_root_logger()
                 logger.warning(f'Params {k} will not be optimized.')
 
-        # 定义优化器
+        # optimizer
         optim_type = train_opt['optim_g'].pop('type')
         optim_class = getattr(torch.optim, optim_type)
         self.optimizer_g = optim_class(optim_params, **train_opt['optim_g'])

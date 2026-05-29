@@ -678,7 +678,7 @@ class ResidualDiffusion(nn.Module):
         delta_cumsum = delta.cumsum(dim=0).clip(0, 1)
 
         alphas = 1.0 - betas # [0.9999, ... ,0.98]
-        alphas_cumprod = torch.cumprod(alphas, dim=0) # 累积 [1, 1x2, 1x2x3]
+        alphas_cumprod = torch.cumprod(alphas, dim=0)  # cumulative product
         alphas_cumsum = 1-alphas_cumprod ** 0.5 
         betas2_cumsum = 1-alphas_cumprod
 
@@ -1155,7 +1155,7 @@ class ResidualDiffusion(nn.Module):
                 img[0].shape, img[0].device, self.image_size
         else:
             b, c, h, w, device, img_size, = *img.shape, img.device, self.image_size
-        t = torch.randint(0, self.num_timesteps, (b,), device=device).long() # b个0-timesteps int []
+        t = torch.randint(0, self.num_timesteps, (b,), device=device).long()  # per-sample timesteps
 
         return self.p_losses(img, t, *args, **kwargs)
     # def forward(self, x_input_sample, batches, last, file_):
@@ -1216,7 +1216,7 @@ class Trainer(object):
 
         if self.condition:
             if opts.phase == "train":
-                # 原写法 `if 'combined' or 'all' in ...` 恒为 True；正确语义：仅当路径名含 paired 时用双 loader，否则单 CombinedDataset
+                # Fixed: old `if 'combined' or 'all' in ...` was always True; use dual loader only when path contains 'paired'
                 if 'paired' in results_folder:
                     self.dl_light = cycle(self.accelerator.prepare(DataLoader(dataset[0], batch_size=32, shuffle=True, pin_memory=True, num_workers=8)))
                     self.dl_night = cycle(self.accelerator.prepare(DataLoader(dataset[1], batch_size=32, shuffle=True, pin_memory=True, num_workers=8)))
@@ -1257,12 +1257,12 @@ class Trainer(object):
         torch.save(data, str(self.results_folder / f'model-{milestone}.pt'))
 
     def load(self, milestone=None, checkpoint_path=None):
-        """从 ``checkpoint_path`` 或 ``<results_folder>/model-{milestone}.pt`` 加载。"""
+        """Load from ``checkpoint_path`` or ``<results_folder>/model-{milestone}.pt``."""
         if checkpoint_path is not None:
             path = Path(checkpoint_path).expanduser().resolve()
         else:
             if milestone is None:
-                raise ValueError("load() 需要 milestone 或 checkpoint_path")
+                raise ValueError("load() requires milestone or checkpoint_path")
             path = Path(self.results_folder) / f'model-{milestone}.pt'
         if path.exists():
             data = torch.load(str(path), map_location=self.device)
