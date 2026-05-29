@@ -23,6 +23,7 @@ Multi-GPU (one full pipeline per GPU, split images by index):
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 import os
 import re
@@ -240,6 +241,57 @@ def _infer_dist_env() -> tuple[int, int, int]:
     return 0, 1, 0
 
 
+def load_lora_weights_compat(pipeline, lora_folder: str, lora_weight: str | None) -> None:
+    """
+    Load LoRA weights with backward compatibility for PEFT versions that do not
+    support newer config keys (e.g., `alora_invocation_tokens`).
+    """
+    try:
+        pipeline.load_lora_weights(lora_folder, weight_name=lora_weight)
+        return
+    except TypeError as exc:
+        if "LoraConfig" not in str(exc):
+            raise
+
+    from peft import LoraConfig
+    from diffusers.utils import peft_utils as _peft_utils
+
+    allowed = set(inspect.signature(LoraConfig.__init__).parameters.keys())
+    original_create = _peft_utils._create_lora_config
+
+    def _create_lora_config_compat(
+        state_dict,
+        network_alphas,
+        metadata,
+        rank_pattern_dict,
+        is_unet=True,
+        model_state_dict=None,
+        adapter_name=None,
+    ):
+        # Rebuild kwargs exactly like diffusers, then drop unsupported keys.
+        if metadata is not None:
+            lora_config_kwargs = dict(metadata)
+        else:
+            lora_config_kwargs = _peft_utils.get_peft_kwargs(
+                rank_pattern_dict,
+                network_alpha_dict=network_alphas,
+                peft_state_dict=state_dict,
+                is_unet=is_unet,
+                model_state_dict=model_state_dict,
+                adapter_name=adapter_name,
+            )
+
+        _peft_utils._maybe_raise_error_for_ambiguous_keys(lora_config_kwargs)
+        filtered_kwargs = {k: v for k, v in lora_config_kwargs.items() if k in allowed}
+        return LoraConfig(**filtered_kwargs)
+
+    _peft_utils._create_lora_config = _create_lora_config_compat
+    try:
+        pipeline.load_lora_weights(lora_folder, weight_name=lora_weight)
+    finally:
+        _peft_utils._create_lora_config = original_create
+
+
 def main() -> None:
     args = parse_args()
     rank, world_size, local_rank = _infer_dist_env()
@@ -290,7 +342,7 @@ def main() -> None:
 
     if args.lora_model != "None":
         lora_folder, lora_weight = resolve_lora_path(args.lora_model, args.lora_weight_name)
-        pipeline.load_lora_weights(lora_folder, weight_name=lora_weight)
+        load_lora_weights_compat(pipeline, lora_folder, lora_weight)
 
     rel_root = input_dir
     n_mine = 0

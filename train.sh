@@ -396,7 +396,9 @@ case "${METHOD}" in
       args+=(--validation_jsonl "")
     fi
     nproc="$(infer_nproc)"
-    accelerate launch --num_processes "${nproc}" train_controlnet_flux_ir.py "${args[@]}" "${EXTRA_ARGS[@]}"
+    echo "[train.sh] flux launch: ${nproc} GPU(s), mixed_precision=bf16"
+    accelerate launch --num_processes "${nproc}" --mixed_precision bf16 \
+      train_controlnet_flux_ir.py "${args[@]}" "${EXTRA_ARGS[@]}"
     ;;
 
   *)

@@ -28,6 +28,7 @@ from pathlib import Path
 
 
 from ram_bootstrap import ensure_ram_on_path
+from flux_env import ensure_bitsandbytes_safe_for_diffusers
 
 ensure_ram_on_path()
 
@@ -54,6 +55,9 @@ from transformers import (
 )
 
 import diffusers
+
+_BITSANDBYTES_OK = ensure_bitsandbytes_safe_for_diffusers()
+
 from diffusers import (
     AutoencoderKL,
     FlowMatchEulerDiscreteScheduler,
@@ -766,9 +770,16 @@ def main(args):
             args.learning_rate * args.gradient_accumulation_steps * args.train_batch_size * accelerator.num_processes
         )
 
-    if args.use_8bit_adam:
+    if args.use_8bit_adam and _BITSANDBYTES_OK:
         import bitsandbytes as bnb
+
         optimizer_class = bnb.optim.AdamW8bit
+    elif args.use_8bit_adam:
+        logger.warning(
+            "bitsandbytes is not usable in this environment; falling back to torch.optim.AdamW. "
+            "Run: python flux_env.py  or  pip install nvidia-nvjitlink-cu12 and fix LD_LIBRARY_PATH."
+        )
+        optimizer_class = torch.optim.AdamW
     else:
         optimizer_class = torch.optim.AdamW
 

@@ -2,7 +2,7 @@
 
 <!-- TODO: Optional logo -->
 <!-- <p align="center">
-  <img src="assets/logo.png" alt="GGT-100K logo" width="72%">
+  <img src="docs/static/images/logo.png" alt="GGT-100K logo" width="72%">
 </p> -->
 
 # GGT-100K: Generative Ground Truth for Generalizable Real-World Image Restoration
@@ -30,15 +30,15 @@
 </div>
 
 <!-- Optional teaser image -->
-<!-- ![teaser](assets/teaser.png) -->
+<!-- ![teaser](docs/static/images/teaser.png) -->
 
 <p align="center">
-  <img src="assets/overview.png" alt="GGT-100K overview" width="100%">
+  <img src="docs/static/images/overview.png" alt="GGT-100K overview" width="100%">
 </p>
 <p align="center"><em>Overview of GGT-100K.</em></p>
 
 <p align="center">
-  <img src="assets/compare1.png" alt="GGT-100K compare1" width="100%">
+  <img src="docs/static/images/compare1.png" alt="GGT-100K compare1" width="100%">
 </p>
 <p align="center"><em> GGT-100K significantly improves the generalization capability of the models to real-world degradations. </em></p>
 
@@ -64,7 +64,7 @@
 <!-- TODO: Optional figures / qualitative results -->
 <!--
 <p align="center">
-  <img src="assets/qualitative.jpg" alt="GGT-100K qualitative results" width="100%">
+  <img src="docs/static/images/qualitative.jpg" alt="GGT-100K qualitative results" width="100%">
 </p>
 <p align="center"><em>Qualitative results on GGT-100K.</em></p>
 -->
@@ -112,9 +112,13 @@ This dataset is released under the **Creative Commons Attribution-NonCommercial-
 <a id="construction"></a>
 ## &#x1F3D7;&#xFE0F; Construction Process of GGT-100K
 
+<details>
+<summary><strong>Click to expand construction details</strong></summary>
+
+<br>
 
 <p align="center">
-  <img src="assets/collect.png" alt="GGT-100K construction overview" width="100%">
+  <img src="docs/static/images/collect.png" alt="GGT-100K construction overview" width="100%" loading="lazy">
 </p>
 <p align="center"><em>GGT-100K is constructed by these four steps.</em></p>
 
@@ -123,8 +127,10 @@ This dataset is released under the **Creative Commons Attribution-NonCommercial-
 We evaluate existing MFMs and report the quantitative results below.
 
 <p align="center">
-  <img src="assets/table1.png" alt="MFM restoration evaluation table" width="100%">
+  <img src="docs/static/images/table1.png" alt="MFM restoration evaluation table" width="100%" loading="lazy">
 </p>
+
+</details>
 
 ---
 
@@ -132,23 +138,30 @@ We evaluate existing MFMs and report the quantitative results below.
 <a id="exps"></a>
 ## &#x1F5BC;&#xFE0F; Experimental Results
 
+<details>
+<summary><strong>Click to expand experimental results</strong></summary>
+
+<br>
+
 To demonstrate the effectiveness of GGT-100K, we train **10 restoration models** with and without GGT-100K, and report quantitative and visual results.
 
 ### Quantitative comparison
 
 <p align="center">
-  <img src="assets/table2.png" alt="Experimental results table" width="100%">
+  <img src="docs/static/images/table2.png" alt="Experimental results table" width="100%" loading="lazy">
 </p>
 
 ### Visual comparison
 
 <p align="center">
-  <img src="assets/visual_main.png" alt="Visual comparison (main)" width="100%">
+  <img src="docs/static/images/visual_main.png" alt="Visual comparison (main)" width="100%" loading="lazy">
 </p>
 
 <p align="center">
-  <img src="assets/visual2.png" alt="Visual comparison (more)" width="100%">
+  <img src="docs/static/images/visual2.png" alt="Visual comparison (more)" width="100%" loading="lazy">
 </p>
+
+</details>
 
 ---
 
@@ -192,21 +205,19 @@ bash train.sh --method foundir \
 # MoCE-IR (paired training via --trainset paired_meta)
 bash train.sh --method moce-ir \
   --train-jsonl train_existing_GGT.jsonl \
-  --model MoCE_IR_S --epochs 120 --num_gpus 1
+  --model MoCE_IR_S --epochs 120
 
 # Qwen-Image-Edit (LoRA finetune; requires full Qwen-Image-Edit-2511 base weights + torchrun)
 # train.sh auto-detects weights under qwen-image-edit/Qwen-Image-Edit-2511 or ../Edit_model/Qwen/Qwen-Image-Edit-2511
 bash train.sh --method qwen-image-edit \
   --train-jsonl train_existing_GGT.jsonl \
   --workdir ./outputs_qwenir
-# Or: --qwen-pretrained-model /abs/path/to/Qwen-Image-Edit-2511
+# Or: --qwen-pretrained-model GGT-100K-preatrained/model//Qwen-Image-Edit-2511
 
-# Flux-ControlNet (defaults match wry train_controlnet_flux_ir.py launch recipe)
-#   bf16, batch=2/GPU, lr=5e-5, 8bit Adam, 200k steps; override via extra args if needed
+# Flux-ControlNet (uses script defaults; override via extra args if needed)
 bash train.sh --method flux-controlnet \
   --train-jsonl train_existing_GGT.jsonl \
-  --workdir ./outputs_flux_controlnet \
-  --gpus 0
+  --workdir ./outputs_flux_controlnet
 ```
 
 ---
@@ -221,7 +232,7 @@ Common arguments:
 - `--test-jsonl`: paired test JSONL (each line: `{"gt":"...","lq":"...","prompt":"..."}`; absolute paths recommended)
   - **Note**: **only Qwen-Image-Edit (`qwen-image-edit`) uses `prompt`**. For other methods, `prompt` can be empty.
 - `--ckpt`: checkpoint path (format depends on method: `.pth` / `.pt` / `.ckpt`)
-- `--results-dir`: output directory (optional)
+- `--results-dir`: output directory for saving results (recommended to always set)
 
 Examples:
 
@@ -231,35 +242,37 @@ cd GGT-100K
 # BasicSR family (SwinIR)
 bash test.sh --method swinir \
   --test-jsonl test_GGT_500.jsonl \
-  --ckpt /abs/path/to/SwinIR.pth
+  --ckpt GGT-100K-preatrained/model/SwinIR.pth \
+  --results-dir abs_path/results_swinir
 
 # FoundIR
 bash test.sh --method foundir \
   --test-jsonl test_GGT_500.jsonl \
-  --ckpt /abs/path/to/model-2000.pt \
-  --results-dir ./results_foundir
+  --ckpt GGT-100K-preatrained/model/model-2000.pt \
+  --results-dir abs_path/results_foundir
 
 # MoCE-IR (paired JSONL testing)
 bash test.sh --method moce-ir \
-  --ckpt /abs/path/to/last.ckpt \
+  --ckpt GGT-100K-preatrained/model/last.ckpt \
   --model MoCE_IR_S \
   --benchmarks paired_jsonl \
   --meta test_GGT_500.jsonl \
-  --save_results
+  --save_results \
+  --results-dir abs_path/results_moceir
 
 # Qwen-Image-Edit (inference needs base model dir + LoRA weights)
 bash test.sh --method qwen-image-edit \
   --test-jsonl test_GGT_500.jsonl \
-  --ckpt /abs/path/to/pytorch_lora_weights.safetensors \
-  --base-model /abs/path/to/Qwen-Image-Edit-2511 \
-  --results-dir ./results_qwenir
+  --ckpt GGT-100K-preatrained/model/pytorch_lora_weights.safetensors \
+  --base-model GGT-100K-preatrained/model/Qwen-Image-Edit-2511 \
+  --results-dir abs_path/results_qwenir
 
 # Flux-ControlNet (inference needs base FLUX model dir + ControlNet checkpoint)
 bash test.sh --method flux-controlnet \
   --test-jsonl test_GGT_500.jsonl \
-  --ckpt /abs/path/to/checkpoint-200001 \
-  --flux-pretrained-model /abs/path/to/FLUX.1-dev \
-  --results-dir ./results_flux_controlnet
+  --ckpt GGT-100K-preatrained/model/checkpoint-200001 \
+  --flux-pretrained-model ../model/FLUX.1-dev \
+  --results-dir abs_path/results_flux_controlnet
 ```
 
 ---

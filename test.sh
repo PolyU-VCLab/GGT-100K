@@ -117,25 +117,46 @@ ensure_file() {
   fi
 }
 
+ensure_path_exists() {
+  local p="$1"
+  if [[ -z "${p}" || ! -e "${p}" ]]; then
+    echo "[test.sh] Error: path not found: ${p}" >&2
+    exit 2
+  fi
+}
+
 make_tmp_yml_for_xrestormer_test() {
   local src_yml="$1"
   local jsonl="$2"
   local ckpt="$3"
+  local results_dir="$4"
   local out_yml
   out_yml="$(mktemp /tmp/ggt_test_XXXXXX.yml)"
   tmp_cleanup+=("${out_yml}")
-  python - "${src_yml}" "${out_yml}" "${jsonl}" "${ckpt}" <<'PY'
+  python - "${src_yml}" "${out_yml}" "${jsonl}" "${ckpt}" "${results_dir}" <<'PY'
 import re
 import sys
 from pathlib import Path
 
-src, dst, jsonl_file, ckpt = sys.argv[1:5]
+src, dst, jsonl_file, ckpt, results_dir = sys.argv[1:6]
 txt = Path(src).read_text(encoding="utf-8", errors="ignore")
 jsonl_abs = str(Path(jsonl_file).expanduser().resolve())
 ckpt_abs = str(Path(ckpt).expanduser().resolve())
 
 txt = re.sub(r'^(\s*jsonl_file:)\s*.*$', r'\1 ' + jsonl_abs, txt, flags=re.MULTILINE)
 txt = re.sub(r'^(\s*pretrain_network_g:)\s*.*$', r'\1 ' + ckpt_abs, txt, flags=re.MULTILINE)
+if results_dir:
+    out_abs = str(Path(results_dir).expanduser().resolve())
+    if re.search(r'^(\s*results_root:)\s*.*$', txt, flags=re.MULTILINE):
+        txt = re.sub(r'^(\s*results_root:)\s*.*$', r'\1 ' + out_abs, txt, flags=re.MULTILINE)
+    elif re.search(r'^(\s*path:\s*\n)', txt, flags=re.MULTILINE):
+        txt = re.sub(
+            r'^(\s*path:\s*\n)',
+            r'\1  results_root: ' + out_abs + '\n',
+            txt,
+            count=1,
+            flags=re.MULTILINE,
+        )
 
 Path(dst).write_text(txt, encoding="utf-8")
 PY
@@ -227,11 +248,15 @@ case "${METHOD}" in
 
     REPO="${ROOT_DIR}/X-Restormer"
     CFG="${REPO}/${CFG_REL}"
-    TMP_CFG="$(make_tmp_yml_for_xrestormer_test "${CFG}" "${TEST_JSONL}" "${CKPT}")"
+    TMP_CFG="$(make_tmp_yml_for_xrestormer_test "${CFG}" "${TEST_JSONL}" "${CKPT}" "${RESULTS_DIR}")"
     cd "${REPO}"
     # BasicSR family unified entry: xrestormer/test.py
     nproc="$(infer_nproc)"
-    torchrun --standalone --nproc_per_node="${nproc}" xrestormer/test.py -opt "${TMP_CFG}" --launcher pytorch "${EXTRA_ARGS[@]}"
+    args=(-opt "${TMP_CFG}" --launcher pytorch)
+    if [[ -n "${RESULTS_DIR}" ]]; then
+      args+=(--results-dir "${RESULTS_DIR}")
+    fi
+    torchrun --standalone --nproc_per_node="${nproc}" xrestormer/test.py "${args[@]}" "${EXTRA_ARGS[@]}"
     ;;
 
   foundir)
@@ -299,7 +324,11 @@ Path(dst).write_text(txt, encoding="utf-8")
 PY
     cd "${REPO}"
     nproc="$(infer_nproc)"
-    torchrun --standalone --nproc_per_node="${nproc}" test.py -opt "${TMP_CFG}" --launcher pytorch "${EXTRA_ARGS[@]}"
+    args=(-opt "${TMP_CFG}" --launcher pytorch)
+    if [[ -n "${RESULTS_DIR}" ]]; then
+      args+=(--results-dir "${RESULTS_DIR}")
+    fi
+    torchrun --standalone --nproc_per_node="${nproc}" test.py "${args[@]}" "${EXTRA_ARGS[@]}"
     ;;
 
   qwen-image-edit)
@@ -320,7 +349,7 @@ PY
 
   flux-controlnet)
     ensure_file "${TEST_JSONL}"
-    ensure_file "${CKPT}"
+    ensure_path_exists "${CKPT}"
     FLUX_PRETRAINED="$(resolve_flux_pretrained)"
     if [[ ! -f "${FLUX_PRETRAINED}/model_index.json" ]]; then
       echo "[test.sh] Error: FLUX.1-dev not found under: ${FLUX_PRETRAINED}" >&2
