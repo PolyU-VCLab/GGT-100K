@@ -171,6 +171,8 @@ To demonstrate the effectiveness of GGT-100K, we train **10 restoration models**
 
 ### Baseline Methods Training
 
+The codes we use are all official open-source codes. The configurations for each environment can be referred to in the source project.
+
 We also provide a **minimal baseline training launcher** for the following methods under `GGT-100K/`:
 
 - **DA-CLIP UIR** (`daclip-uir`)
