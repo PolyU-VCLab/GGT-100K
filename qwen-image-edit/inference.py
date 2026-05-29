@@ -255,9 +255,11 @@ def load_lora_weights_compat(pipeline, lora_folder: str, lora_weight: str | None
 
     from peft import LoraConfig
     from diffusers.utils import peft_utils as _peft_utils
+    from diffusers.loaders import peft as _loaders_peft
 
     allowed = set(inspect.signature(LoraConfig.__init__).parameters.keys())
-    original_create = _peft_utils._create_lora_config
+    original_create_utils = _peft_utils._create_lora_config
+    original_create_loader = _loaders_peft._create_lora_config
 
     def _create_lora_config_compat(
         state_dict,
@@ -286,10 +288,12 @@ def load_lora_weights_compat(pipeline, lora_folder: str, lora_weight: str | None
         return LoraConfig(**filtered_kwargs)
 
     _peft_utils._create_lora_config = _create_lora_config_compat
+    _loaders_peft._create_lora_config = _create_lora_config_compat
     try:
         pipeline.load_lora_weights(lora_folder, weight_name=lora_weight)
     finally:
-        _peft_utils._create_lora_config = original_create
+        _peft_utils._create_lora_config = original_create_utils
+        _loaders_peft._create_lora_config = original_create_loader
 
 
 def main() -> None:
