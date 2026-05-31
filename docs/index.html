@@ -72,12 +72,16 @@
 
     <!-- Showcase (LocateAnything-style: figure-first after hero) -->
 
-        <div class="img-comp-container">
+
+    
+    <section class="showcase">
+      <div class="container">
+                <div class="img-comp-container">
           <img src="static/images/demo_lq.png" class="img-after" alt="LQ">
           <img src="static/images/demo_gt.png" class="img-before" alt="GT">
           <input type="range" min="0" max="100" value="50" class="slider" id="compare-slider">
           <div class="slider-line"></div>
-          <figcaption> Demo of the GGT-100K test set. </figcaption>
+          <p> Slide to view the demo of the GGT-100K test set. </p>
         </div>
         
         <style>
@@ -157,13 +161,12 @@
             container.style.setProperty('--position', `${e.target.value}%`);
           });
         </script>
-    
-    <section class="showcase">
-      <div class="container">
+        
         <figure class="showcase-fig">
           <img src="static/images/overview.png" alt="GGT-100K overview">
           <figcaption><strong>Overview.</strong> GGT-100K improves generalization of diverse IR models via MFM-generated paired supervision.</figcaption>
         </figure>
+        
         <figure class="showcase-fig">
           <img src="static/images/compare1.png" alt="Generalization comparison">
           <figcaption><strong>Generalization.</strong> Training with GGT-100K yields stronger real-world restoration on rain, haze, and mixed degradations.</figcaption>
