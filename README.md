@@ -227,13 +227,16 @@ bash train.sh --method flux-controlnet \
 <a id="inference"></a>
 ## &#x1F50D; Inference
 
-All baseline inference commands are unified in `test.sh`.
+All baseline inference commands are unified in `test.sh`. Please first download the pretrained model by:
+- **[Hugging Face](https://huggingface.co/datasets/VCLab-PolyU/GGT-100K/tree/main)**
+- **[Baidu Disk](https://pan.baidu.com/s/1d-wly8RDoCOi59kBL5reSQ?pwd=f38z)** (password: `f38z`)
+
 
 Common arguments:
 
 - `--test-jsonl`: paired test JSONL (each line: `{"gt":"...","lq":"...","prompt":"..."}`; absolute paths recommended)
   - **Note**: **only Qwen-Image-Edit (`qwen-image-edit`) uses `prompt`**. For other methods, `prompt` can be empty.
-- `--ckpt`: checkpoint path (format depends on method: `.pth` / `.pt` / `.ckpt`)
+- `--ckpt`: checkpoint path (format depends on method: `.pth` / `.pt` / `.ckpt` / `Folder`)
 - `--results-dir`: output directory for saving results (recommended to always set)
 
 Examples:
