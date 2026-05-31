@@ -35,7 +35,7 @@
 
 
 https://github.com/user-attachments/assets/010c7022-1dfd-4370-8f5c-e212d2c01fad
-<p align="center"><b>Demo.</b> Comparing the LQ-GT pairs from GGT-100K.</p>
+<p align="center"><b>Demo.</b> Comparing the LQ-GT pairs from GGT-100K. (You can slide it on the [Project Page](https://polyu-vclab.github.io/GGT-100K/)).</p>
 
 <p align="center">
   <img src="docs/static/images/overview.png" alt="GGT-100K overview" width="100%">
