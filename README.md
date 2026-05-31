@@ -32,6 +32,9 @@
 <!-- Optional teaser image -->
 <!-- ![teaser](docs/static/images/teaser.png) -->
 
+<video src="docs/static/images/demo.mp4" autoplay loop muted playsinline width="100%">
+</video>
+
 <p align="center">
   <img src="docs/static/images/overview.png" alt="GGT-100K overview" width="100%">
 </p>
