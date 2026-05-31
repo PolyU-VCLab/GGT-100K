@@ -134,6 +134,93 @@
           data—not a replacement.
         </p>
 
+        <div class="img-comp-container">
+          <img src="static/images/demo_lq.png" class="img-after" alt="LQ">
+          
+          <img src="static/images/demo_gt.png" class="img-before" alt="GT">
+          
+          <input type="range" min="0" max="100" value="50" class="slider" id="compare-slider">
+          <div class="slider-line"></div>
+        </div>
+        
+        <style>
+          .img-comp-container {
+            position: relative;
+            width: 100%; /* 宽度跟随外层 section 自动缩放 */
+            /* 删除了固定的 aspect-ratio，高度交由底图决定 */
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            --position: 50%; 
+          }
+        
+          /* 底图：关键修改。使用 height: auto 让图像保持原始比例 */
+          .img-after {
+            display: block;
+            width: 100%;
+            height: auto; 
+          }
+        
+          /* 顶图：绝对定位覆盖在上面 */
+          .img-before {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* 因为容器高度已经被底图撑成了完美比例，这里 cover 就不会产生任何裁剪 */
+            clip-path: polygon(0 0, var(--position) 0, var(--position) 100%, 0 100%);
+          }
+        
+          .slider {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: ew-resize;
+            z-index: 10;
+            margin: 0;
+          }
+        
+          .slider-line {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: var(--position);
+            width: 4px;
+            background: white;
+            transform: translateX(-50%);
+            pointer-events: none;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+          }
+        
+          .slider-line::after {
+            content: '< >';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            color: #333;
+            padding: 8px 12px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+            letter-spacing: 2px;
+          }
+        </style>
+        
+        <script>
+          const container = document.querySelector('.img-comp-container');
+          const slider = document.querySelector('#compare-slider');
+        
+          slider.addEventListener('input', (e) => {
+            container.style.setProperty('--position', `${e.target.value}%`);
+          });
+        </script>
+
         <div class="stat-row">
           <div class="stat-card"><span class="num">103,707</span><span class="label">Train pairs</span></div>
           <div class="stat-card"><span class="num">500</span><span class="label">Test pairs</span></div>
@@ -158,84 +245,6 @@
       </div>
     </section>
 
-<div class="img-comp-container">
-  <img src="static/images/demo_lq.png" class="img-after" alt="B">
-  <img src="static/images/demo_gt.png" class="img-before" alt="A">
-  <input type="range" min="0" max="100" value="50" class="slider" id="compare-slider">
-  <div class="slider-line"></div>
-</div>
-
-<style>
-  .img-comp-container {
-    position: relative;
-    width: 100%;
-    max-width: 800px;
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
-    border-radius: 8px;
-    box-shadow: 0 10px 20px rgba(0,0,0,0.2);
-    --position: 50%; 
-  }
-
-  .img-after, .img-before {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .img-before {
-    clip-path: polygon(0 0, var(--position) 0, var(--position) 100%, 0 100%);
-  }
-
-  .slider {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: ew-resize;
-    z-index: 10;
-    margin: 0;
-  }
-
-  .slider-line {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: var(--position);
-    width: 4px;
-    background: white;
-    transform: translateX(-50%);
-    pointer-events: none;
-    box-shadow: 0 0 10px rgba(0,0,0,0.5);
-  }
-
-  .slider-line::after {
-    content: '< >';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: white;
-    color: #333;
-    padding: 8px 12px;
-    border-radius: 50px;
-    font-weight: bold;
-    font-size: 14px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-    letter-spacing: 2px;
-  }
-</style>
-
-<script>
-  const container = document.querySelector('.img-comp-container');
-  const slider = document.querySelector('#compare-slider');
-
-  slider.addEventListener('input', (e) => {
-    container.style.setProperty('--position', `${e.target.value}%`);
-  });
-</script>
 
     <!-- GGT Construction -->
     <section id="ggt-construction">
