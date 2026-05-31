@@ -86,29 +86,26 @@
         <style>
           .img-comp-container {
             position: relative;
-            width: 100%; /* 宽度跟随外层 section 自动缩放 */
-            /* 删除了固定的 aspect-ratio，高度交由底图决定 */
+            width: 100%; 
             overflow: hidden;
             border-radius: 8px;
             box-shadow: 0 10px 20px rgba(0,0,0,0.2);
             --position: 50%; 
           }
-        
-          /* 底图：关键修改。使用 height: auto 让图像保持原始比例 */
+      
           .img-after {
             display: block;
             width: 100%;
             height: auto; 
           }
-        
-          /* 顶图：绝对定位覆盖在上面 */
+
           .img-before {
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            object-fit: cover; /* 因为容器高度已经被底图撑成了完美比例，这里 cover 就不会产生任何裁剪 */
+            object-fit: cover; 
             clip-path: polygon(0 0, var(--position) 0, var(--position) 100%, 0 100%);
           }
         
