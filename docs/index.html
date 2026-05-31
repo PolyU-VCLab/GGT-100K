@@ -71,76 +71,13 @@
     </section>
 
     <!-- Showcase (LocateAnything-style: figure-first after hero) -->
-    <section class="showcase">
-      <div class="container">
-        <figure class="showcase-fig">
-          <img src="static/images/overview.png" alt="GGT-100K overview">
-          <figcaption><strong>Overview.</strong> GGT-100K improves generalization of diverse IR models via MFM-generated paired supervision.</figcaption>
-        </figure>
-        <figure class="showcase-fig">
-          <img src="static/images/compare1.png" alt="Generalization comparison">
-          <figcaption><strong>Generalization.</strong> Training with GGT-100K yields stronger real-world restoration on rain, haze, and mixed degradations.</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <!-- Highlights -->
-    <section class="highlights" id="highlights">
-      <div class="container">
-        <p class="section-label">Highlights</p>
-        <h2 class="section-title">Key Takeaways</h2>
-        <div class="highlight-grid">
-          <article class="highlight-card">
-            <h3>Generative Ground Truth</h3>
-            <p>MFMs synthesize HQ targets from real LQ images—scalable paired data without physical capture.</p>
-          </article>
-          <article class="highlight-card">
-            <h3>103K Real-World Pairs</h3>
-            <p>GGT-100K covers six degradation categories, plus a curated 500-pair test set. Each category contains complex mixed degradations.</p>
-          </article>
-          <article class="highlight-card">
-            <h3>Rigorous Pipeline</h3>
-            <p>9 MFMs evaluated → Nano-Banana-2 selected → metric + VLM + manual quality control.</p>
-          </article>
-          <article class="highlight-card">
-            <h3>Broad Model Gains</h3>
-            <p>Consistent improvements on 10 baselines; largest gains on generative IR models.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Abstract -->
-    <section id="abstract">
-      <div class="container">
-        <p class="section-label">Abstract</p>
-        <h2 class="section-title">Abstract</h2>
-        <div class="abstract-box">
-          <p>
-            Real-world image restoration (IR) is bottlenecked by the scarcity of high-quality paired training data. Synthetic datasets are abundant but often fail to model real-world degradations, while real-world paired datasets are expensive and difficult to capture. As a result, IR models trained on these datasets show limited generalization in real-world scenarios. In this work, we propose <strong>Generative Ground Truth (GGT)</strong> by using generative multimodal foundation models (MFMs) to produce high-quality (HQ) targets from real-world low-quality (LQ) images. We first conduct a systematic evaluation of nine state-of-the-art MFMs, including Nano-Banana-2 and GPT-Image-2, on images of various scenes and degradation types. The results demonstrate that Nano-Banana-2 with VLM-based adaptive prompting shows the highest capability to synthesize perceptually realistic and content-faithful HQ targets, which can serve as the GGT for the LQ input. We then employ Nano-Banana-2 to build a GGT synthesis pipeline with multi-stage quality control and construct <strong>GGT-100K</strong>, an LQ-HQ paired dataset comprising <strong>103,707</strong> training pairs and covering diverse scenes and complex real-world degradations. A test set of <strong>500</strong> image pairs is also established. Extensive experiments show that GGT-100K consistently improves the real-world generalization of a wide range of IR models, with particularly strong benefits for finetuning generative models for IR tasks.
-          </p>
-          <p class="keywords"><strong>Keywords:</strong> Generalizable image restoration · Generative ground truth · Multimodal foundation models</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- GGT-100K Description -->
-    <section id="ggt100k">
-      <div class="container">
-        <p class="section-label">Dataset</p>
-        <h2 class="section-title">GGT-100K Dataset</h2>
-        <p class="section-lead">
-          A large-scale real-world LQ–HQ dataset built with generative MFMs, designed as a <em>complementary</em> source to existing 
-          data—not a replacement.
-        </p>
 
         <div class="img-comp-container">
           <img src="static/images/demo_lq.png" class="img-after" alt="LQ">
-          
           <img src="static/images/demo_gt.png" class="img-before" alt="GT">
-          
           <input type="range" min="0" max="100" value="50" class="slider" id="compare-slider">
           <div class="slider-line"></div>
+          <figcaption> Demo of the GGT-100K test set. </figcaption>
         </div>
         
         <style>
@@ -220,6 +157,69 @@
             container.style.setProperty('--position', `${e.target.value}%`);
           });
         </script>
+    
+    <section class="showcase">
+      <div class="container">
+        <figure class="showcase-fig">
+          <img src="static/images/overview.png" alt="GGT-100K overview">
+          <figcaption><strong>Overview.</strong> GGT-100K improves generalization of diverse IR models via MFM-generated paired supervision.</figcaption>
+        </figure>
+        <figure class="showcase-fig">
+          <img src="static/images/compare1.png" alt="Generalization comparison">
+          <figcaption><strong>Generalization.</strong> Training with GGT-100K yields stronger real-world restoration on rain, haze, and mixed degradations.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Highlights -->
+    <section class="highlights" id="highlights">
+      <div class="container">
+        <p class="section-label">Highlights</p>
+        <h2 class="section-title">Key Takeaways</h2>
+        <div class="highlight-grid">
+          <article class="highlight-card">
+            <h3>Generative Ground Truth</h3>
+            <p>MFMs synthesize HQ targets from real LQ images—scalable paired data without physical capture.</p>
+          </article>
+          <article class="highlight-card">
+            <h3>103K Real-World Pairs</h3>
+            <p>GGT-100K covers six degradation categories, plus a curated 500-pair test set. Each category contains complex mixed degradations.</p>
+          </article>
+          <article class="highlight-card">
+            <h3>Rigorous Pipeline</h3>
+            <p>9 MFMs evaluated → Nano-Banana-2 selected → metric + VLM + manual quality control.</p>
+          </article>
+          <article class="highlight-card">
+            <h3>Broad Model Gains</h3>
+            <p>Consistent improvements on 10 baselines; largest gains on generative IR models.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Abstract -->
+    <section id="abstract">
+      <div class="container">
+        <p class="section-label">Abstract</p>
+        <h2 class="section-title">Abstract</h2>
+        <div class="abstract-box">
+          <p>
+            Real-world image restoration (IR) is bottlenecked by the scarcity of high-quality paired training data. Synthetic datasets are abundant but often fail to model real-world degradations, while real-world paired datasets are expensive and difficult to capture. As a result, IR models trained on these datasets show limited generalization in real-world scenarios. In this work, we propose <strong>Generative Ground Truth (GGT)</strong> by using generative multimodal foundation models (MFMs) to produce high-quality (HQ) targets from real-world low-quality (LQ) images. We first conduct a systematic evaluation of nine state-of-the-art MFMs, including Nano-Banana-2 and GPT-Image-2, on images of various scenes and degradation types. The results demonstrate that Nano-Banana-2 with VLM-based adaptive prompting shows the highest capability to synthesize perceptually realistic and content-faithful HQ targets, which can serve as the GGT for the LQ input. We then employ Nano-Banana-2 to build a GGT synthesis pipeline with multi-stage quality control and construct <strong>GGT-100K</strong>, an LQ-HQ paired dataset comprising <strong>103,707</strong> training pairs and covering diverse scenes and complex real-world degradations. A test set of <strong>500</strong> image pairs is also established. Extensive experiments show that GGT-100K consistently improves the real-world generalization of a wide range of IR models, with particularly strong benefits for finetuning generative models for IR tasks.
+          </p>
+          <p class="keywords"><strong>Keywords:</strong> Generalizable image restoration · Generative ground truth · Multimodal foundation models</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- GGT-100K Description -->
+    <section id="ggt100k">
+      <div class="container">
+        <p class="section-label">Dataset</p>
+        <h2 class="section-title">GGT-100K Dataset</h2>
+        <p class="section-lead">
+          A large-scale real-world LQ–HQ dataset built with generative MFMs, designed as a <em>complementary</em> source to existing 
+          data—not a replacement.
+        </p>
 
         <div class="stat-row">
           <div class="stat-card"><span class="num">103,707</span><span class="label">Train pairs</span></div>
