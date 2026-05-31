@@ -1,4 +1,3 @@
-
 <div align="center">
 
 <!-- TODO: Optional logo -->
@@ -33,7 +32,9 @@
 <!-- Optional teaser image -->
 <!-- ![teaser](docs/static/images/teaser.png) -->
 
-<video src="https://huggingface.co/datasets/VCLab-PolyU/GGT-100K/resolve/main/demo_video.mp4" autoplay loop muted playsinline width="100%"></video>
+
+
+https://github.com/user-attachments/assets/010c7022-1dfd-4370-8f5c-e212d2c01fad
 <p align="center"><b>Demo.</b> Comparing the LQ-GT pairs from GGT-100K.</p>
 
 <p align="center">
