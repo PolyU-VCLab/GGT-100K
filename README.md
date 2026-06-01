@@ -219,7 +219,7 @@ bash train.sh --method moce-ir \
 bash train.sh --method qwen-image-edit \
   --train-jsonl train_existing_GGT.jsonl \
   --workdir ./outputs_qwenir
-# Or: --qwen-pretrained-model GGT-100K-preatrained/model//Qwen-Image-Edit-2511
+  --qwen-pretrained-model ../model/Qwen-Image-Edit-2511
 
 # Flux-ControlNet (uses script defaults; override via extra args if needed)
 bash train.sh --method flux-controlnet \
@@ -274,7 +274,7 @@ bash test.sh --method moce-ir \
 bash test.sh --method qwen-image-edit \
   --test-jsonl test_GGT_500.jsonl \
   --ckpt GGT-100K-preatrained/model/pytorch_lora_weights.safetensors \
-  --base-model GGT-100K-preatrained/model/Qwen-Image-Edit-2511 \
+  --base-model ../model/Qwen-Image-Edit-2511 \
   --results-dir abs_path/results_qwenir
 
 # Flux-ControlNet (inference needs base FLUX model dir + ControlNet checkpoint)
