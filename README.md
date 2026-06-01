@@ -33,6 +33,13 @@
 <!-- ![teaser](docs/static/images/teaser.png) -->
 
 
+<a id="news"></a>
+## &#x1F4F0; News
+
+- **2026-05-28**: Released the [GGT-100K dataset](https://huggingface.co/datasets/VCLab-PolyU/GGT-100K), baseline training code, and checkpoints.
+- **2026-06-01**: Released the [paper](https://arxiv.org/abs/2605.31039).
+---
+
 
 https://github.com/user-attachments/assets/010c7022-1dfd-4370-8f5c-e212d2c01fad
 <p align="center"><b>Demo.</b> Comparing the LQ-GT pairs from GGT-100K. (You can slide it on the <a href="https://polyu-vclab.github.io/GGT-100K" target="_blank">Project Page</a>).</p>
