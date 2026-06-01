@@ -66,10 +66,6 @@ https://github.com/user-attachments/assets/010c7022-1dfd-4370-8f5c-e212d2c01fad
 - [&#x1F4EE; Contact](#contact)
 - [&#x1F4DA; Citation](#citation)
 
-<a id="news"></a>
-## &#x1F4F0; News
-
-- **2026-05-28**: Released the paper, the GGT-100K dataset, baseline training code, and checkpoints.
 
 ---
 
