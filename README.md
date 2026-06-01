@@ -10,7 +10,7 @@
 <p align="center"><i>Real-world LQ–HQ pairs from MFMs to expand IR generalization boundaries.</i></p>
 
 
-[![Paper](https://img.shields.io/badge/Paper-arXiv-b31b1b.svg)](https://arxiv.org)
+[![Paper](https://img.shields.io/badge/Paper-arXiv-b31b1b.svg)](https://arxiv.org/abs/2605.31039)
 [![GGT-100K-HuggingFace](https://img.shields.io/badge/GGT--100K-HuggingFace-FCC624.svg)](https://huggingface.co/datasets/VCLab-PolyU/GGT-100K)
 [![GGT-100K-BaiduDisk](https://img.shields.io/badge/GGT--100K-BaiduDisk-0EA5E9.svg)](https://pan.baidu.com/s/1d-wly8RDoCOi59kBL5reSQ?pwd=f38z)
 [![ProjectPage](https://img.shields.io/badge/Project-Page-8F1329.svg)](https://polyu-vclab.github.io/GGT-100K/)
