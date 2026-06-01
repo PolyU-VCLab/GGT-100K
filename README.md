@@ -298,7 +298,14 @@ If you have any questions, please feel free to contact: `xiangtao.kong@connect.p
 <a id="citation"></a>
 ## &#x1F4DA; Citation
 
-**TODO**: Add BibTeX for GGT-100K.
+```
+@article{kong2026GGT-100K,
+  title={GGT-100K: Generative Ground Truth for Generalizable Real-World Image Restoration},
+  author={Kong, Xiangtao and Zhao, Jixin and Sun, Lingchen and Wu, Rongyuan and Zhang, Lei},
+  journal={arXiv preprint arXiv:2605.31039},
+  year={2026}
+}
+```
 
 
 
