@@ -36,8 +36,8 @@
 <a id="news"></a>
 ## &#x1F4F0; News
 
-- **2026-05-28**: Released the [GGT-100K dataset](https://huggingface.co/datasets/VCLab-PolyU/GGT-100K), baseline training code, and checkpoints.
 - **2026-06-01**: Released the [paper](https://arxiv.org/abs/2605.31039).
+- **2026-05-28**: Released the [GGT-100K dataset](https://huggingface.co/datasets/VCLab-PolyU/GGT-100K), baseline training code, and checkpoints.
 ---
 
 
